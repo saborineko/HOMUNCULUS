@@ -21,6 +21,7 @@ export class Development extends Recovery {
     this.lifetimeSeconds=0;this.events=[];this.lastDecision=null;this.activityOutcomes=[];
     this.composites=[];this.pendingComposition=null;
     this.body=new BodyDevelopment(mj,model,this);this.foundation=true;this.strategy=0;this.strategySince=0;this.strategyEvents=[];this.segmentTransitions=[];this.segmentExcluded=false;
+    this.balanceTarget=null;this.balanceDwell=0;this.balanceProbes=[];
   }
   attach(d){if(!this.currentFeature){this.sensors.contacts=this.sensors.scan(d);this.currentFeature=this.sensors.features(d);this.activitySince=d.time;this.nextDecision=d.time+6;this.targetPoint=this.sensors.pos(d,'pelvis').slice(0,2);}}
   policyInput(features=this.currentFeature){return [...features,...Object.keys(ACTIVITIES).map(k=>k===this.task?1:0),...OBJECTS.map((_,i)=>i===this.targetObject?1:0)];}
@@ -38,7 +39,10 @@ export class Development extends Recovery {
       return .8*base+.8*Math.abs(o.forward-(this.rollStart??o.forward))+1.2*clamp(o.h[2]-.1,0,.7)+.25*s.arms;
     }
     const o=this.sense(d),posture=clamp((o.p[2]-.4)/.4,0,1)*clamp((o.h[2]-.8)/.5,0,1)*clamp(o.u,0,1);
-    if(this.task==='balance'||this.task==='rest')return base-.02*Math.min(10,o.speed);
+    if(this.task==='balance'||this.task==='rest'){
+      if(this.foundation&&this.task==='balance'&&this.balanceTarget){const s=this.body.support(d,false),error=Math.hypot(s.com[0]-this.balanceTarget[0],s.com[1]-this.balanceTarget[1]);return base-3*Math.min(error,.5)-.15*Math.min(o.speed,4)+(this.body.data.weightTransfers>=3&&s.feet===1&&s.arms===0&&s.error<.08&&o.p[2]>.75?.35:0);}
+      return base-.02*Math.min(10,o.speed);
+    }
     if(this.task==='wander'){const dist=Math.hypot(o.p[0]-this.targetPoint[0],o.p[1]-this.targetPoint[1]);return .8*base+2*posture*Math.exp(-dist);}
     const t=this.target(d),reach=2.4*Math.exp(-4*t.hand);
     if(this.task==='foot')return .8*base+posture*(2.6*Math.exp(-1.1*t.distance)+1.5*Math.exp(-3*t.foot));
@@ -84,9 +88,14 @@ export class Development extends Recovery {
   begin(d){
     this.attach(d);this.memoryEnabled=this.options.archive;this.elapsed=0;this.invalid=false;
     if(this.foundation&&!this.body.candidates(d,this.target(d)).includes(this.task)){this.task='recover';this.previous=null;}
+    if(this.foundation&&this.task==='balance'&&this.standingSeconds>=8){
+      const s=this.body.current||this.body.support(d);
+      if(!this.balanceTarget||this.balanceDwell>=.5){const center=s.com;this.balanceTarget=[0,1].map(k=>{const lo=Math.min(...s.points.map(p=>p[k]))+.025,hi=Math.max(...s.points.map(p=>p[k]))-.025;return lo<hi?clamp(center[k]+this.rng.signed()*(k===0?.025:.04),lo,hi):center[k];});this.balanceDwell=0;this.balanceProbes.push({time:d.time,target:this.balanceTarget.slice()});if(this.balanceProbes.length>80)this.balanceProbes.shift();}
+    }else if(this.task!=='balance'){this.balanceTarget=null;this.balanceDwell=0;}
     this.segmentFeature=this.currentFeature.slice();this.segmentObjects=OBJECTS.map(n=>this.sensors.pos(d,n));this.applied=[];
     this.segmentTransitions=[];this.segmentExcluded=d.time<this.sensors.externalUntil;
     if(this.foundation){this.symmetry=this.strategy===0?.8:this.strategy%2?.15:.4;this.explorationScale=this.strategy===0?.38:this.strategy%3===1?.25:.55;this.refineScale=this.strategy===0?.12:.16;this.duration=this.searchProbe?.horizon??(this.strategy===0?1.2:this.strategy%4===3?2.4:this.strategy%4===2?.6:1.2);this.execute=this.searchProbe?.execution??.3;this.population=Math.round(80*this.execute/this.duration);if(this.searchProbe?.symmetry!==undefined)this.symmetry=this.searchProbe.symmetry;this.fingerScale=this.searchProbe?.fingers??.2;}
+    if(this.balanceTarget&&!this.searchProbe)this.symmetry=.15;
     this.targetContext=this.target(d).context;this.initialContext=this.context(d);this.initialScore=this.score(d);this.activeSkillId=null;
     const trusted=this.options.archive&&this.options.fast?this.archive.trusted(this.currentFeature,this.task):null;
     const recoverProgress=trusted&&trusted.to[0]>trusted.from[0]+.025&&trusted.to[1]>trusted.from[1]+.025;
@@ -134,6 +143,7 @@ export class Development extends Recovery {
     this.attach(d);const before=this.currentFeature.slice(),action=Array.from(d.ctrl),policyInput=this.policyInput(before);
     this.applied.push(action);const next=this.sensors.observe(d,dt);this.currentFeature=next;this.lifetimeSeconds+=dt;
     this.body.observe(d,dt,this.sensors.externalUntil);this.segmentExcluded||=d.time<this.sensors.externalUntil;
+    if(this.balanceTarget){const s=this.body.current;this.balanceDwell=this.standingSeconds>0&&Math.hypot(s.com[0]-this.balanceTarget[0],s.com[1]-this.balanceTarget[1])<.025?this.balanceDwell+dt:0;}
     if(this.plan?.source==='neural'&&mse(action,this.plan.samples[Math.min(5,this.applied.length-1)])>1e-12)this.counts.neuralSteps++;
     const normalized=action.map(v=>v/2.5),delta=next.map((v,i)=>clamp((v-before[i])*3,-1,1));
     if(this.options.neural&&!this.segmentExcluded){
@@ -176,7 +186,7 @@ export class Development extends Recovery {
     return true;
   }
   onIntervention(d){this.sensors.intervene(d.time);this.body.intervene(d.time);this.segmentExcluded=true;this.segmentTransitions=[];this.currentFeature=this.sensors.features(d);this.plan=null;this.pending=null;this.previous=null;this.applied=[];this.segmentFeature=null;this.segmentObjects=null;this.stagnation=0;this.episodeBest=null;this.nextDecision=d.time+3;}
-  state(){return {...super.state(),bodyDevelopment:this.body.state(),predictionSteps:this.predictionSteps??0,searchDuration:this.duration,searchPopulation:this.population,foundation:this.foundation,strategy:this.strategy,strategySince:this.strategySince,rollStart:this.rollStart??null,strategyEvents:structuredClone(this.strategyEvents),segmentTransitions:structuredClone(this.segmentTransitions),segmentExcluded:this.segmentExcluded,development:1,options:{...this.options},task:this.task,targetObject:this.targetObject,targetPoint:this.targetPoint.slice(),targetContext:this.targetContext?.slice()??null,activitySince:this.activitySince,nextDecision:this.nextDecision,episodeBest:this.episodeBest,stagnation:this.stagnation,currentFeature:this.currentFeature?.slice()??null,segmentFeature:this.segmentFeature?.slice()??null,segmentObjects:structuredClone(this.segmentObjects),applied:structuredClone(this.applied),replay:structuredClone(this.replay),replayRng:this.replayRng.s,controlMode:this.controlMode,activeSkillId:this.activeSkillId,predecessor:this.predecessor,predictionError:this.predictionError,policyError:this.policyError,novelty:this.novelty,counts:{...this.counts},lifetimeSeconds:this.lifetimeSeconds,events:structuredClone(this.events),lastDecision:structuredClone(this.lastDecision),activityOutcomes:structuredClone(this.activityOutcomes),composites:structuredClone(this.composites),pendingComposition:structuredClone(this.pendingComposition),archive:this.archive.state(),interests:this.interests.state(),policy:this.policy.state(),world:this.world.state(),sensors:this.sensors.state()};}
+  state(){return {...super.state(),bodyDevelopment:this.body.state(),balanceTarget:this.balanceTarget?.slice()??null,balanceDwell:this.balanceDwell,balanceProbes:structuredClone(this.balanceProbes),predictionSteps:this.predictionSteps??0,searchDuration:this.duration,searchPopulation:this.population,foundation:this.foundation,strategy:this.strategy,strategySince:this.strategySince,rollStart:this.rollStart??null,strategyEvents:structuredClone(this.strategyEvents),segmentTransitions:structuredClone(this.segmentTransitions),segmentExcluded:this.segmentExcluded,development:1,options:{...this.options},task:this.task,targetObject:this.targetObject,targetPoint:this.targetPoint.slice(),targetContext:this.targetContext?.slice()??null,activitySince:this.activitySince,nextDecision:this.nextDecision,episodeBest:this.episodeBest,stagnation:this.stagnation,currentFeature:this.currentFeature?.slice()??null,segmentFeature:this.segmentFeature?.slice()??null,segmentObjects:structuredClone(this.segmentObjects),applied:structuredClone(this.applied),replay:structuredClone(this.replay),replayRng:this.replayRng.s,controlMode:this.controlMode,activeSkillId:this.activeSkillId,predecessor:this.predecessor,predictionError:this.predictionError,policyError:this.policyError,novelty:this.novelty,counts:{...this.counts},lifetimeSeconds:this.lifetimeSeconds,events:structuredClone(this.events),lastDecision:structuredClone(this.lastDecision),activityOutcomes:structuredClone(this.activityOutcomes),composites:structuredClone(this.composites),pendingComposition:structuredClone(this.pendingComposition),archive:this.archive.state(),interests:this.interests.state(),policy:this.policy.state(),world:this.world.state(),sensors:this.sensors.state()};}
   restore(s){
     const base=Recovery.prototype.state.call(this);for(const k of Object.keys(base))if(k!=='rng')this[k]=structuredClone(s[k]??base[k]);this.rng=new RNG(s.rng);this.pending=null;
     if(s.development===1){
@@ -185,7 +195,7 @@ export class Development extends Recovery {
     }else{
       this.task=Object.hasOwn(ACTIVITIES,s.task)?s.task:({approach:'wander',touch:'foot',complete:'balance'})[s.task]||'recover';this.plan=null;this.previous=null;this.elapsed=0;this.currentFeature=null;
     }
-    this.predictionSteps=s.predictionSteps??0;if(s.searchDuration)this.duration=s.searchDuration;if(s.searchPopulation)this.population=s.searchPopulation;if(s.bodyDevelopment)this.body.restore(s.bodyDevelopment);for(const k of ['foundation','strategy','strategySince','rollStart','strategyEvents','segmentTransitions','segmentExcluded'])if(Object.hasOwn(s,k))this[k]=structuredClone(s[k]);this.memoryEnabled=this.options.archive;this.mode=this.plan?.direct?'再現運動を再開':'物理予測で探索';
+    this.predictionSteps=s.predictionSteps??0;if(s.searchDuration)this.duration=s.searchDuration;if(s.searchPopulation)this.population=s.searchPopulation;if(s.bodyDevelopment)this.body.restore(s.bodyDevelopment);for(const k of ['balanceTarget','balanceDwell','balanceProbes','foundation','strategy','strategySince','rollStart','strategyEvents','segmentTransitions','segmentExcluded'])if(Object.hasOwn(s,k))this[k]=structuredClone(s[k]);this.memoryEnabled=this.options.archive;this.mode=this.plan?.direct?'再現運動を再開':'物理予測で探索';
   }
   dispose(){this.body.dispose();this.sensors.dispose();super.dispose();}
 }

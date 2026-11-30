@@ -83,7 +83,8 @@ export class BodyDevelopment {
     if(crawl)m.crawlDistance+=travel;
     if(stand)this.wasUpright=true;
     if(arms)m.armSupportSeconds+=dt;if(quad)m.quadrupedSeconds+=dt;if(stand)m.standingSeconds+=dt;if(single)m.singleSupportSeconds+=dt;
-    const weight=(s.loads.Lleg||0)-(s.loads.Rleg||0);if(stand&&Math.abs(weight)>25){const side=Math.sign(weight);if(this.lastWeight!==null&&side!==this.lastWeight)m.weightTransfers++;this.lastWeight=side;}
+    const weight=(s.loads.Lleg||0)-(s.loads.Rleg||0),total=(s.loads.Lleg||0)+(s.loads.Rleg||0);
+    if(stand&&Math.abs(weight)>Math.max(25,total*.3)){const side=Math.sign(weight);this.weightDwell=this.weightSide===side?(this.weightDwell||0)+dt:dt;this.weightSide=side;if(this.weightDwell>=.3){if(this.lastWeight!==null&&side!==this.lastWeight)m.weightTransfers++;this.lastWeight=side;}}else{this.weightDwell=0;this.weightSide=null;}
     if(s.p[2]<.45){this.rollOrigin??=[o.forward,o.u];}else this.rollOrigin=null;
     const rolled=this.rollOrigin&&Math.hypot(o.forward-this.rollOrigin[0],o.u-this.rollOrigin[1])>1.2&&o.speed<.5;
     for(const [key,ok,threshold] of [['arms',arms,.75],['quadruped',quad,1],['stand',stand,3],['single',single,.5],['roll',rolled,.3],['crawl',crawl,.5]])this.certify(key,ok,dt,time,threshold,context);
@@ -113,7 +114,7 @@ export class BodyDevelopment {
     return tasks;
   }
   intervene(time){this.excludedUntil=time+1;this.last=null;this.origin=null;this.rollOrigin=null;this.placements={};this.walkOrigin=null;this.wasUpright=false;this.active={};for(const k of Object.keys(this.timers))this.timers[k]=0;}
-  state(){return structuredClone(Object.fromEntries(['data','timers','active','offTimers','wasUpright','last','origin','lastSupport','supportChanges','placements','walkOrigin','walkAlternations','lastWeight','rollOrigin','excludedUntil','current'].map(k=>[k,this[k]])));}
+  state(){return structuredClone({...Object.fromEntries(['data','timers','active','offTimers','wasUpright','last','origin','lastSupport','supportChanges','placements','walkOrigin','walkAlternations','lastWeight','rollOrigin','excludedUntil','current'].map(k=>[k,this[k]])),weightSide:this.weightSide??null,weightDwell:this.weightDwell??0});}
   restore(s){for(const k of Object.keys(this.state()))if(Object.hasOwn(s,k))this[k]=structuredClone(s[k]);}
   dispose(){this.velocity.delete();this.force.delete();}
 }
