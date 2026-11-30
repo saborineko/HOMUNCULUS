@@ -73,5 +73,26 @@ function render(now){drawWorld($('world'),w);if(compare)drawWorld($('controlWorl
 function loop(now){let elapsed=Math.min(.12,(now-last)/1000);last=now;if(!paused){let speed=Number($('speed').value);if(w.tick>=1200&&learner.phase==='search'){acc=0;let until=performance.now()+10;do{learner.searchStep(w,12)}while(learner.phase==='search'&&performance.now()<until)}else{acc+=elapsed*speed*120;let cap=Math.min(180,Math.floor(acc));acc-=cap;for(let i=0;i<cap;i++){if(w.tick<1200){w.step();ctrl.step();if(w.tick===1200){learner.begin(w);break}}else if(learner.phase==='execute'){let ended=learner.executeStep(w);ctrl.step();if(ended)break}else break}}}render(now);requestAnimationFrame(loop)}
 $('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'再開':'一時停止';$('status').textContent=paused?'停止中':'実行中'};$('reset').onclick=()=>{let seed=Number($('seed').value)>>>0;w=new World(seed,true);ctrl=new World(seed,true);learner=new Learner(seed);acc=0;$('status').textContent='新規個体'};$('compare').onclick=()=>{compare=!compare;$('comparePanel').hidden=!compare;$('compare').textContent=compare?'対照を隠す':'対照を表示'};for(let k of ['light','heat'])$(k).onclick=()=>{let prop=k+'X';w[prop]=ctrl[prop]=w[prop]<450?720:180;if(w.tick>=1200)learner.begin(w);$('status').textContent=k==='light'?'光源変更':'熱源変更'};
 $('save').onclick=()=>{let blob=new Blob([JSON.stringify({version:5,w:w.state(),ctrl:ctrl.state(),learner:learner.state()})],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='homunculus05-state.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('status').textContent='保存ファイル生成'};$('load').onclick=()=>$('file').click();$('file').onchange=async()=>{try{let f=$('file').files[0];if(!f)return;let o=JSON.parse(await f.text());if(o.version!==5)throw Error('対応していない形式');let a=World.restore(o.w),b=World.restore(o.ctrl);if(!a.metrics().finite||!b.metrics().finite||a.nbody!==21||b.nbody!==21||!a.brain.plastic||!b.brain.plastic)throw Error('不正な状態');w=a;ctrl=b;learner=Learner.restore(o.learner);acc=0;$('seed').value=w.seed;$('status').textContent='復元完了'}catch(e){$('status').textContent='復元失敗: '+e.message}$('file').value=''};
-function coords(e){let r=$('world').getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}$('world').onpointerdown=e=>{let a=coords(e);drag=w.objects.find(i=>Math.hypot(w.p[i].x-a.x,w.p[i].y-a.y)<w.p[i].r+9);if(drag!==undefined){$('world').setPointerCapture(e.pointerId);e.preventDefault()}};$('world').onpointermove=e=>{if(drag==null)return;let a=coords(e);for(let v of [w,ctrl]){let p=v.p[drag];p.x=p.px=clamp(a.x,p.r,W-p.r);p.y=p.py=clamp(a.y,p.r,FLOOR-p.r)} };$('world').onpointerup=$('world').onpointercancel=()=>{if(drag!=null&&w.tick>=1200)learner.begin(w);drag=null};$('status').textContent='実行中';requestAnimationFrame(loop);
+function coords(e){let r=$('world').getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}$('world').onpointerdown=e=>{let a=coords(e);drag=w.objects.find(i=>Math.hypot(w.p[i].x-a.x,w.p[i].y-a.y)<w.p[i].r+9);if(drag!==undefined){$('world').setPointerCapture(e.pointerId);e.preventDefault()}};$('world').onpointermove=e=>{if(drag==null)return;let a=coords(e);for(let v of [w,ctrl]){let p=v.p[drag];p.x=p.px=clamp(a.x,p.r,W-p.r);p.y=p.py=clamp(a.y,p.r,FLOOR-p.r)} };$('world').onpointerup=$('world').onpointercancel=()=>{if(drag!=null&&w.tick>=1200)learner.begin(w);drag=null};
+const autosaveKey='HOMUNCULUS.v5.autosave';
+let autosaveBlocked=false,lastSavedTick=-1;
+const storageStatus=document.createElement('p');storageStatus.className='small';storageStatus.setAttribute('role','status');$('status').parentNode.insertAdjacentElement('afterend',storageStatus);
+function persist(force=false){
+ if(autosaveBlocked||(!force&&lastSavedTick===w.tick))return;
+ try{localStorage.setItem(autosaveKey,JSON.stringify({version:5,w:w.state(),ctrl:ctrl.state(),learner:learner.state(),savedAt:Date.now()}));lastSavedTick=w.tick;storageStatus.textContent='自動保存済み：'+w.t.toFixed(1)+'秒（このブラウザ内）';}
+ catch(e){storageStatus.textContent='自動保存できません：'+e.message+'。保存ボタンでバックアップしてください。';}
+}
+try{const raw=localStorage.getItem(autosaveKey);if(raw){
+ const o=JSON.parse(raw);if(o.version!==5)throw Error('保存形式が異なります');
+ const a=World.restore(o.w),b=World.restore(o.ctrl),l=Learner.restore(o.learner);
+ if(!a.metrics().finite||!b.metrics().finite||a.nbody!==21||b.nbody!==21||!a.brain.plastic||!b.brain.plastic||!Array.isArray(l.memory)||!Array.isArray(l.action)||l.action.length!==21)throw Error('不正な保存状態');
+ w=a;ctrl=b;learner=l;acc=0;$('seed').value=w.seed;lastSavedTick=w.tick;
+ storageStatus.textContent='前回の個体を復元：'+w.t.toFixed(1)+'秒（探索は再開時に再計画）';
+ }else{storageStatus.textContent='自動保存有効：このブラウザで次回起動時に復元します';}
+}catch(e){autosaveBlocked=true;storageStatus.textContent='自動復元失敗：'+e.message+'。既存データを保護するため自動保存を停止しました。';}
+setInterval(()=>persist(),5000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)persist(true)});
+window.addEventListener('pagehide',()=>persist(true));
+const oldReset=$('reset').onclick;$('reset').onclick=()=>{if(!confirm('現在の個体を破棄して新しい個体を作りますか？'))return;oldReset();autosaveBlocked=false;persist(true)};
+$('status').textContent='実行中';requestAnimationFrame(loop);
 </script></body></html>
