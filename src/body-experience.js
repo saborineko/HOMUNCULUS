@@ -9,7 +9,7 @@ export class BodyExperience {
     this.jointDof=recovery.joints.map(j=>model.jnt_dofadr[mj.mj_name2id(model,mj.mjtObj.mjOBJ_JOINT.value,j.name)]);
     this.reset();
   }
-  reset(){this.metrics={seconds:0,standingSeconds:0,uprightTravel:0,footPlacements:0,alternations:0,handContactSeconds:0,footContactSeconds:0,objectTravel:[0,0,0],contactTravel:[0,0,0],footImpulses:[0,0,0],handImpulses:[0,0,0],kickCandidates:0,pushCandidates:0,maxGripSeconds:0,maxHoldSeconds:0,maxLift:0,events:[]};this.last=null;this.groundFeet=[false,false];this.lifted=[false,false];this.touchXY=[null,null];this.lastFoot=null;this.gripSeconds=0;this.holdSeconds=0;this.contactHistory=OBJECTS.map(()=>({foot:-100,hand:-100,start:null,noted:false}));this.externalUntil=0;this.contacts={hand:0,foot:0,floorFeet:0,floorHands:0,grip:false,held:false,force:0};}
+  reset(){this.metrics={seconds:0,standingSeconds:0,uprightTravel:0,footPlacements:0,alternations:0,handContactSeconds:0,footContactSeconds:0,objectTravel:[0,0,0],contactTravel:[0,0,0],footImpulses:[0,0,0],handImpulses:[0,0,0],kickCandidates:0,pushCandidates:0,holdEpisodes:0,maxGripSeconds:0,maxHoldSeconds:0,maxLift:0,events:[]};this.last=null;this.groundFeet=[false,false];this.lifted=[false,false];this.touchXY=[null,null];this.lastFoot=null;this.gripSeconds=0;this.holdSeconds=0;this.gripTimes=[0,0,0];this.holdTimes=[0,0,0];this.contactHistory=OBJECTS.map(()=>({foot:-100,hand:-100,start:null,noted:false}));this.externalUntil=0;this.contacts={hand:0,foot:0,floorFeet:0,floorHands:0,grip:false,held:false,force:0};}
   pos(d,n){return Array.from(d.xpos.slice(this.body[n]*3,this.body[n]*3+3));}
   scan(d){
     const result={hand:0,foot:0,floorFeet:0,floorHands:0,grip:false,held:false,force:0,objects:OBJECTS.map(()=>({hand:0,foot:0,handForce:0,footForce:0,floor:false,fingers:{L:[],R:[]}})),feet:[false,false]};
@@ -62,17 +62,19 @@ export class BodyExperience {
           }
         }
       }
-      this.gripSeconds=contacts.grip?this.gripSeconds+dt:0;
-      const lifted=objects.some((p,k)=>p[2]-[.09,.075,.035][k]>.08&&contacts.objects[k].held&&palms.some((palm,side)=>distance(p,palm)<.2&&distance(p.map((v,i)=>v-this.last.objects[k][i]),palm.map((v,i)=>v-this.last.palms[side][i]))/dt<.3));
-      this.holdSeconds=contacts.held&&lifted?this.holdSeconds+dt:0;
-      m.maxGripSeconds=Math.max(m.maxGripSeconds,this.gripSeconds);m.maxHoldSeconds=Math.max(m.maxHoldSeconds,this.holdSeconds);if(contacts.held&&lifted)m.maxLift=objects.reduce((maximum,p,k)=>contacts.objects[k].held?Math.max(maximum,p[2]-[.09,.075,.035][k]):maximum,m.maxLift);
+      for(let k=0;k<OBJECTS.length;k++){
+        const p=objects[k],lifted=p[2]-[.09,.075,.035][k]>.08&&contacts.objects[k].held&&palms.some((palm,side)=>distance(p,palm)<.2&&distance(p.map((v,i)=>v-this.last.objects[k][i]),palm.map((v,i)=>v-this.last.palms[side][i]))/dt<.3),prior=this.holdTimes[k];
+        this.gripTimes[k]=contacts.objects[k].grip?this.gripTimes[k]+dt:0;this.holdTimes[k]=lifted?this.holdTimes[k]+dt:0;
+        if(this.holdTimes[k]>=.5&&prior<.5){m.holdEpisodes++;this.event(d.time,'opposed-grip-lift-hold',k);}if(lifted)m.maxLift=Math.max(m.maxLift,p[2]-[.09,.075,.035][k]);
+      }
+      this.gripSeconds=Math.max(...this.gripTimes);this.holdSeconds=Math.max(...this.holdTimes);m.maxGripSeconds=Math.max(m.maxGripSeconds,this.gripSeconds);m.maxHoldSeconds=Math.max(m.maxHoldSeconds,this.holdSeconds);
     }
     if(contacts.hand)m.handContactSeconds+=dt;if(contacts.foot)m.footContactSeconds+=dt;
     this.contacts=contacts;this.groundFeet=contacts.feet.slice();this.last={root:r.p,objects,palms};return this.features(d);
   }
   event(time,type,object){this.metrics.events.push({time,type,object});if(this.metrics.events.length>80)this.metrics.events.shift();}
-  intervene(time){this.externalUntil=time+1;this.last=null;this.gripSeconds=0;this.holdSeconds=0;this.contactHistory=OBJECTS.map(()=>({foot:-100,hand:-100,start:null,noted:false}));}
-  state(){return structuredClone({metrics:this.metrics,last:this.last,groundFeet:this.groundFeet,lifted:this.lifted,touchXY:this.touchXY,lastFoot:this.lastFoot,gripSeconds:this.gripSeconds,holdSeconds:this.holdSeconds,contactHistory:this.contactHistory,externalUntil:this.externalUntil,contacts:this.contacts});}
-  restore(s){Object.assign(this,structuredClone(s));}
+  intervene(time){this.externalUntil=time+1;this.last=null;this.gripSeconds=0;this.holdSeconds=0;this.gripTimes=[0,0,0];this.holdTimes=[0,0,0];this.contactHistory=OBJECTS.map(()=>({foot:-100,hand:-100,start:null,noted:false}));}
+  state(){return structuredClone({metrics:this.metrics,last:this.last,groundFeet:this.groundFeet,lifted:this.lifted,touchXY:this.touchXY,lastFoot:this.lastFoot,gripSeconds:this.gripSeconds,holdSeconds:this.holdSeconds,gripTimes:this.gripTimes,holdTimes:this.holdTimes,contactHistory:this.contactHistory,externalUntil:this.externalUntil,contacts:this.contacts});}
+  restore(s){for(const k of Object.keys(this.state()))this[k]=structuredClone(s[k]);}
   dispose(){this.force.delete();}
 }

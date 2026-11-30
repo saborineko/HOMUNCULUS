@@ -16,7 +16,7 @@ export class Development extends Recovery {
     this.task='recover';this.targetObject=0;this.targetPoint=[0,0];this.targetContext=null;this.activitySince=0;this.nextDecision=6;this.episodeBest=null;this.stagnation=0;
     this.currentFeature=null;this.segmentFeature=null;this.segmentObjects=null;this.applied=[];this.replay=[];this.replayRng=new RNG(seed+311);
     this.controlMode='teacher';this.activeSkillId=null;this.predecessor=null;this.predictionError=0;this.policyError=1;this.novelty=1;
-    this.counts={teacherSegments:0,skillSegments:0,neuralSegments:0,compositionProposals:0,transferProposals:0,directFailures:0,decisions:0};
+    this.counts={teacherSegments:0,skillSegments:0,neuralSegments:0,neuralSteps:0,compositionProposals:0,transferProposals:0,directFailures:0,decisions:0};
     this.lifetimeSeconds=0;this.events=[];this.lastDecision=null;this.activityOutcomes=[];
     this.composites=[];this.pendingComposition=null;
   }
@@ -53,17 +53,18 @@ export class Development extends Recovery {
     const stored=plan.samples[Math.min(plan.samples.length-1,Math.floor((time+1e-8)/.05))];
     if(plan.source!=='neural')return stored.slice();
     const predicted=this.policy.predict(this.policyInput());
+    if(mse(predicted,stored.map(v=>v/2.5))>.004)return stored.slice();
     return stored.map((v,i)=>clamp(v+.25*clamp(predicted[i]*2.5-v,-.12,.12),...this.limits[i]));
   }
   executedPrefix(){return this.applied.length===6?structuredClone(this.applied):super.executedPrefix();}
   samplePlan(samples,source='proposal',anchor=null){const last=samples.at(-1);return {start:samples[0].slice(),knots:[last.slice(),last.slice(),last.slice()],samples:structuredClone(samples),source,anchor};}
   begin(d){
-    this.attach(d);this.memoryEnabled=this.options.archive;
+    this.attach(d);this.memoryEnabled=this.options.archive;this.elapsed=0;this.invalid=false;
     this.segmentFeature=this.currentFeature.slice();this.segmentObjects=OBJECTS.map(n=>this.sensors.pos(d,n));this.applied=[];
     this.targetContext=this.target(d).context;this.initialContext=this.context(d);this.initialScore=this.score(d);this.activeSkillId=null;
     const trusted=this.options.archive&&this.options.fast?this.archive.trusted(this.currentFeature):null;
     if(trusted&&this.predictionError<.06&&this.sense(d).speed<2&&this.task!=='recover'){
-      const learned=this.options.neural&&this.policy.samples>=24&&this.policyError<.015;
+      const learned=this.options.neural&&this.policy.samples>=24&&this.policyError<.0025&&mse(this.policy.predict(this.policyInput()),trusted.samples[0].map(v=>v/2.5))<.001;
       this.plan=this.samplePlan(trusted.samples,learned?'neural':'skill',trusted.id);this.plan.direct=true;this.activeSkillId=trusted.id;trusted.uses++;
       this.pending=null;this.elapsed=0;this.invalid=false;this.controlMode=this.plan.source;this.mode=learned?'神経出力と再現記憶で実行':'再現を確認した運動を実行';return;
     }
@@ -95,6 +96,7 @@ export class Development extends Recovery {
   advance(d,dt){
     this.attach(d);const before=this.currentFeature.slice(),action=Array.from(d.ctrl),policyInput=this.policyInput(before);
     this.applied.push(action);const next=this.sensors.observe(d,dt);this.currentFeature=next;this.lifetimeSeconds+=dt;
+    if(this.plan?.source==='neural'&&mse(action,this.plan.samples[Math.min(5,this.applied.length-1)])>1e-12)this.counts.neuralSteps++;
     const normalized=action.map(v=>v/2.5),delta=next.map((v,i)=>clamp((v-before[i])*3,-1,1));
     if(this.options.neural){
       this.predictionError=.9*this.predictionError+.1*mse(this.world.predict([...before,...normalized]),delta);
@@ -102,9 +104,10 @@ export class Development extends Recovery {
       if(this.options.learning){this.world.train([...before,...normalized],delta);this.policy.train(policyInput,normalized);this.replay.push({x:policyInput,y:normalized,world:[...before,...normalized],delta});if(this.replay.length>128)this.replay.shift();const sample=this.replay[Math.floor(this.replayRng.next()*this.replay.length)];this.policy.train(sample.x,sample.y);this.world.train(sample.world,sample.delta);}
     }
     const o=this.sense(d),safe=Number.isFinite(o.speed)&&o.speed<15&&o.h[2]>.09&&!(this.segmentFeature?.[0]>.7&&(o.p[2]<.6||o.h[2]<1||o.u<.5));
-    if(this.plan?.direct&&(!safe||this.archive.distance(this.segmentFeature,next)>.18)){this.invalid=true;this.counts.directFailures++;}
+    const interrupted=this.plan?.direct&&(!safe||this.archive.distance(this.segmentFeature,next)>.18),normalDuration=this.execute;
+    if(interrupted){this.invalid=true;this.counts.directFailures++;this.execute=this.elapsed+dt;}
     const source=this.plan?.source||'teacher',anchorId=this.activeSkillId??this.plan?.anchor,anchor=anchorId?this.archive.entries.find(e=>e.id===anchorId):null,continuation=this.plan?.continuation;
-    const ended=super.advance(d,dt);
+    const ended=super.advance(d,dt),executedDuration=this.execute;this.execute=normalDuration;
     if(!ended)return false;
     const gain=this.score(d)-this.initialScore,effort=this.applied.flat().reduce((s,v)=>s+v*v,0)/(this.applied.length*this.joints.length);
     if(this.options.learning&&this.options.archive&&this.options.composition){
@@ -115,7 +118,7 @@ export class Development extends Recovery {
       this.pendingComposition=source==='composition'&&continuation?{from:this.segmentFeature.slice(),samples:structuredClone(this.applied),task:this.task,nextId:continuation}:null;
     }
     this.novelty=this.interests.novelty(next);
-    if(this.options.learning){this.interests.update(this.task,gain,this.predictionError,effort,this.execute);if(this.options.archive){const e=this.archive.observe({from:this.segmentFeature,to:next,samples:this.applied,task:this.task,safe:safe&&!this.invalid,gain,source,anchor,predecessor:this.predecessor});if(e)this.predecessor=e.id;}}
+    if(this.options.learning){this.interests.update(this.task,gain,this.predictionError,effort,executedDuration);if(this.options.archive){const e=this.archive.observe({from:this.segmentFeature,to:next,samples:this.applied,task:this.task,safe:safe&&!this.invalid,gain,source,anchor,predecessor:this.predecessor});if(e)this.predecessor=e.id;}}
     this.counts[source==='neural'?'neuralSegments':source==='skill'?'skillSegments':'teacherSegments']++;
     if(this.invalid&&anchor){anchor.failures++;this.previous=null;}
     const value=this.task==='recover'?1.5*o.p[2]+o.h[2]:this.score(d);this.episodeBest??=value;
@@ -123,7 +126,7 @@ export class Development extends Recovery {
     this.activityOutcomes.push({time:d.time,task:this.task,gain,error:this.predictionError,source,safe});if(this.activityOutcomes.length>160)this.activityOutcomes.shift();
     const due=d.time>=this.nextDecision||this.stagnation>=6;
     // Keep an improving recovery long enough to measure standing; abandon stalled ones.
-    if(due&&!(this.task==='recover'&&this.stagnation<6&&this.standingSeconds>0&&this.standingSeconds<2))this.select(d,this.stagnation>=6?'実測の進展が止まったため再選択':'活動を評価して再選択');
+    if(interrupted||due&&!(this.task==='recover'&&this.stagnation<6&&this.standingSeconds>0&&this.standingSeconds<2))this.select(d,interrupted?'再現中の身体変化を検出・探索へ戻る':this.stagnation>=6?'実測の進展が止まったため再選択':'活動を評価して再選択');
     return true;
   }
   onIntervention(d){this.sensors.intervene(d.time);this.currentFeature=this.sensors.features(d);this.plan=null;this.pending=null;this.previous=null;this.applied=[];this.segmentFeature=null;this.segmentObjects=null;this.stagnation=0;this.episodeBest=null;this.nextDecision=d.time+3;}
@@ -134,7 +137,7 @@ export class Development extends Recovery {
       const modules=['archive','interests','policy','world','sensors'];for(const name of modules)this[name].restore(s[name]);
       const own=['options','task','targetObject','targetPoint','targetContext','activitySince','nextDecision','episodeBest','stagnation','currentFeature','segmentFeature','segmentObjects','applied','replay','controlMode','activeSkillId','predecessor','predictionError','policyError','novelty','counts','lifetimeSeconds','events','lastDecision','activityOutcomes','composites','pendingComposition'];for(const k of own)this[k]=structuredClone(s[k]);this.replayRng=new RNG(s.replayRng);
     }else{
-      this.task=({recover:'recover',approach:'wander',touch:'foot',complete:'balance'})[s.task]||'recover';this.plan=null;this.previous=null;this.elapsed=0;this.currentFeature=null;
+      this.task=Object.hasOwn(ACTIVITIES,s.task)?s.task:({approach:'wander',touch:'foot',complete:'balance'})[s.task]||'recover';this.plan=null;this.previous=null;this.elapsed=0;this.currentFeature=null;
     }
     this.memoryEnabled=this.options.archive;this.mode=this.plan?.direct?'再現運動を再開':'物理予測で探索';
   }

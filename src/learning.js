@@ -23,7 +23,7 @@ export class MLP {
     this.samples++;this.initialLoss??=loss;this.loss=this.samples===1?loss:.97*this.loss+.03*loss;return loss;
   }
   state(){return {input:this.input,hidden:this.hidden,output:this.output,w1:this.w1.slice(),w2:this.w2.slice(),samples:this.samples,loss:this.loss,initialLoss:this.initialLoss};}
-  restore(s){if(s.input!==this.input||s.hidden!==this.hidden||s.output!==this.output||s.w1.length!==this.w1.length||s.w2.length!==this.w2.length||![...s.w1,...s.w2,s.samples,s.loss].every(Number.isFinite))throw Error('神経モデルの保存が不正');Object.assign(this,structuredClone(s));}
+  restore(s){if(s.input!==this.input||s.hidden!==this.hidden||s.output!==this.output||s.w1.length!==this.w1.length||s.w2.length!==this.w2.length||![...s.w1,...s.w2,s.samples,s.loss].every(Number.isFinite))throw Error('神経モデルの保存が不正');for(const k of Object.keys(this.state()))this[k]=structuredClone(s[k]);}
 }
 
 export class MotorArchive {
@@ -43,7 +43,7 @@ export class MotorArchive {
   }
   trusted(from){return this.near(from).filter(({e,d})=>d<.006&&e.reproductions>=2&&e.failures===0&&e.error<.01)[0]?.e;}
   state(){return structuredClone({...this});}
-  restore(s){if(!Array.isArray(s.entries)||s.entries.length>256)throw Error('運動アーカイブが不正');Object.assign(this,structuredClone(s));}
+  restore(s){if(!Array.isArray(s.entries)||s.entries.length>256)throw Error('運動アーカイブが不正');for(const k of Object.keys(this.state()))this[k]=structuredClone(s[k]);}
 }
 
 export const ACTIVITIES={recover:'身体を起こす',balance:'姿勢を保つ',wander:'移動を試す',foot:'足で触れる',hand:'手で触れる',push:'手足で物を動かす',grasp:'指で挟む',lift:'持ち上げる',explore:'別の運動を試す',rest:'休む'};
@@ -71,5 +71,5 @@ export class Interests {
   }
   record(event){this.history.push(structuredClone(event));if(this.history.length>100)this.history.shift();}
   state(){const s=structuredClone({...this});s.rng=this.rng.s;return s;}
-  restore(s){if(!s.stats||Object.keys(s.stats).some(k=>!Object.hasOwn(ACTIVITIES,k)))throw Error('興味の保存が不正');Object.assign(this,structuredClone(s));this.rng=new RNG(s.rng);}
+  restore(s){if(!s.stats||Object.keys(s.stats).some(k=>!Object.hasOwn(ACTIVITIES,k)))throw Error('興味の保存が不正');for(const k of Object.keys(this.state()))if(k!=='rng')this[k]=structuredClone(s[k]);this.rng=new RNG(s.rng);}
 }

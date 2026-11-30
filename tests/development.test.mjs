@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {MLP,MotorArchive,Interests} from '../src/learning.js';
-import {create,segment,physics,restorePhysics} from './dev-runtime.mjs';
+import {mj,create,segment,physics,restorePhysics} from './dev-runtime.mjs';
 test('persistent networks learn actual mapping and retain predictions',()=>{
   const n=new MLP(2,12,1,7),examples=Array.from({length:20},(_,i)=>{const x=[i/20,(i%3)/3];return {x,y:[x[0]*.4-x[1]*.2]};});
   const error=()=>examples.reduce((s,e)=>s+(n.predict(e.x)[0]-e.y[0])**2,0)/examples.length,initial=error();for(let epoch=0;epoch<300;epoch++)for(const e of examples)n.train(e.x,e.y);
@@ -24,4 +24,24 @@ test('interest changes with experience, rests, abandons, and does not end at con
   const i=new Interests(5);for(let k=0;k<80;k++)i.update('foot',0,.2,.2,.3);i.stats.foot.cooldown=100;i.energy=.1;
   assert.equal(i.choose({standing:true,seated:false,unsafe:false,time:3,current:'foot',stalled:true}).task,'rest');i.energy=1;
   assert.notEqual(i.choose({standing:true,seated:false,unsafe:false,time:3,current:'foot',stalled:true}).task,'foot');
+});
+test('only an actually executed two-prefix chain is admitted as a composite',()=>{
+  const w=create({pose:'standing'});try{
+    const c=w.controller,start=physics(w);c.task='balance';c.nextDecision=1e9;c.options.fast=false;
+    const wrist=c.joints.findIndex(j=>j.name==='Lwrist');
+    const forcePrefix=value=>{c.begin(w.data);const a=Array(c.joints.length).fill(0);a[wrist]=value;c.plan=c.samplePlan(Array.from({length:6},()=>a.slice()),'test-fixture');c.pending=null;segment(w);};
+    forcePrefix(.35);forcePrefix(-.35);assert.ok(c.archive.entries.length>=2);
+    const a=c.archive.entries[0],b=c.archive.entries[1];restorePhysics(w,start);c.task='balance';c.nextDecision=1e9;c.begin(w.data);
+    const combined=c.samplePlan([...a.samples,...b.samples],'composition',a.id);combined.continuation=b.id;const before=c.composites.length;assert.ok(Number.isFinite(c.evaluate(combined)));assert.equal(c.composites.length,before);
+    c.plan=combined;c.pending=null;segment(w);assert.equal(c.composites.length,before);
+    c.begin(w.data);c.plan=c.samplePlan(b.samples,'proposal',b.id);c.pending=null;segment(w);assert.equal(c.composites.length,before+1);assert.equal(c.composites.at(-1).samples.length,12);assert.equal(c.composites.at(-1).observed,true);
+  }finally{w.dispose();}
+});
+test('opposed physical finger contacts are distinguished from persistent learned holding',()=>{
+  const w=create({pose:'standing'});try{
+    const c=w.controller,d=w.data;assert.equal(c.sensors.scan(d).grip,false);
+    const p=c.sensors.pos(d,'Lpalm'),body=c.sensors.body.small_block,qa=w.model.jnt_qposadr[w.model.body_jntadr[body]];d.qpos.set([p[0],p[1],p[2]-.095],qa);mj.mj_forward(w.model,d);
+    const contact=c.sensors.scan(d);assert.equal(contact.objects[2].grip,true);assert.equal(contact.objects[2].floor,false);assert.equal(c.sensors.metrics.maxHoldSeconds,0);
+    c.sensors.intervene(d.time);assert.equal(c.sensors.holdSeconds,0);
+  }finally{w.dispose();}
 });
