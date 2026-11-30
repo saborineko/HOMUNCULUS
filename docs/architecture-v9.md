@@ -14,6 +14,8 @@ Unfamiliar states use the existing 20-candidate, two-round MuJoCo trajectory sea
 
 Fast replay requires close bodily features, at least two successful observations, no observed failure for the entry, a small endpoint error, and evidence appropriate to the current activity. Balance/rest can reuse a stable segment; movement/manipulation requires measured positive progress. A stable posture is therefore not automatically a successful hand manipulation. Cross-activity proposals can still be tried in the teacher before they qualify for fast replay.
 
+The current release conservatively keeps recovery under physics prediction even when motor prefixes are remembered. Thus the demonstrated planning reduction is for familiar postural/other eligible segments, not a learned general get-up controller. Relaxing that restriction requires recovery-specific reliability evidence.
+
 When local action prediction error is sufficiently low, the learned action network contributes a bounded correction to the measured prefix. If its prediction differs too much from the prefix, the empirical output is used. The neural contribution is counted only when an actually applied output differs, not merely because the network was evaluated. Large physical deviations interrupt fast execution and return to search; shortened failures are not stored as full executed skills.
 
 Composition first links an observed end state to another observed start state. The resulting candidate is re-evaluated in MuJoCo. It is admitted into the observed composite archive only after both constituent prefixes have actually run consecutively. A predicted successful suffix never becomes certified experience.

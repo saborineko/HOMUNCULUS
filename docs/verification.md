@@ -1,4 +1,8 @@
-# v8 — next-goal progression verification
+# Verification records
+
+Current release: [v9 measured development, comparisons and limitations](verification-v9.md). The historical v8 report below describes a different controller; it is also preserved in [verification-v8.md](verification-v8.md).
+
+## v8 — next-goal progression verification
 
 2026-11-30, Chromium 159 / Playwright 1.65.1 on Windows. Official MuJoCo WASM 4.0.1, same articulated body, arena, and physics model as v7. [v7 results](verification-v7.md), [v6 results](verification-v6.md).
 

@@ -1,0 +1,1215 @@
+{
+  "source": {
+    "commit": "22490690bfe07df777355e093a98b1d8028799e8",
+    "sha256": {
+      "model": "5cdf214ee1d0b2ea76f5e4df8d393722df77b7f27713af25555690bb3d1e0123",
+      "development": "582f797448d89b6a4150c5a640ab6a0fa736f0374637ece5e06ac7481b538613",
+      "body-experience": "88ad600af6e16c272d01de97a53840c5e4479ddeb6e2e12a5b3499954fc4d699",
+      "learning": "9d95aee958470c155aa15a3ff8bf425b5b6bb7eec98a3e2188f733accf92f72e",
+      "recovery": "e5cb6063b2071091ce3baa9511573c03981f5f41a47403ae4ee0fe52444804ba"
+    }
+  },
+  "protocol": {
+    "timestep": 0.005,
+    "control": 0.05,
+    "horizon": 1.2,
+    "candidates": 20,
+    "rounds": 2,
+    "matched": "same initial pose/seed/layout/physical duration and maximum teacher budget; saved rollouts are not reinvested",
+    "reset": "only between evaluation conditions; no live autonomous body resets"
+  },
+  "results": [
+    {
+      "mode": "full",
+      "index": 0,
+      "pose": "supine",
+      "seed": 42,
+      "layout": 0,
+      "physicalSeconds": 9,
+      "wallSeconds": 42.6262191,
+      "finite": true,
+      "recoveries": 1,
+      "standingAtEnd": true,
+      "bestStandingSeconds": 3.699999999999995,
+      "uprightSeconds": 4.449999999999992,
+      "rootDisplacement": 0.6534603233919192,
+      "uprightTravel": 1.1487584902100327,
+      "footPlacements": 1,
+      "alternations": 0,
+      "handContactSeconds": 0.15000000000000002,
+      "footContactSeconds": 0.2,
+      "objectTravel": [
+        0.15365316672427012,
+        0.1309561300142343,
+        1.147861594640079
+      ],
+      "contactTravel": [
+        0.1012385087673102,
+        0.11498656499759052,
+        1.1219323180065772
+      ],
+      "footImpulses": [
+        1.4285469701021432,
+        0.7638075848773281,
+        0
+      ],
+      "handImpulses": [
+        0,
+        0,
+        0.3113101473976797
+      ],
+      "kickCandidates": 2,
+      "pushCandidates": 1,
+      "maxGripSeconds": 0,
+      "maxHoldSeconds": 0,
+      "maxLift": 0,
+      "archiveEntries": 28,
+      "confirmedPrefixes": 1,
+      "counts": {
+        "teacherSegments": 30,
+        "skillSegments": 0,
+        "neuralSegments": 0,
+        "neuralSteps": 0,
+        "compositionProposals": 27,
+        "transferProposals": 13,
+        "directFailures": 0,
+        "decisions": 1
+      },
+      "transfers": 1,
+      "compositions": 0,
+      "policySamples": 360,
+      "policyError": 0.011213016985337929,
+      "worldError": 0.009628412240539485,
+      "predictions": 1200,
+      "activities": [
+        {
+          "time": 7.999999999999852,
+          "from": "recover",
+          "to": "foot",
+          "reason": "活動を評価して再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        }
+      ],
+      "log": [
+        {
+          "time": 3.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.598,
+          "head": 0.105,
+          "predictions": 400,
+          "direct": 0
+        },
+        {
+          "time": 6.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.908,
+          "head": 1.453,
+          "predictions": 800,
+          "direct": 0
+        },
+        {
+          "time": 9.5,
+          "task": "foot",
+          "mode": "teacher",
+          "pelvis": 0.917,
+          "head": 1.445,
+          "predictions": 1200,
+          "direct": 0
+        }
+      ]
+    },
+    {
+      "mode": "full",
+      "index": 1,
+      "pose": "prone",
+      "seed": 7,
+      "layout": 1,
+      "physicalSeconds": 9,
+      "wallSeconds": 44.1850992,
+      "finite": true,
+      "recoveries": 0,
+      "standingAtEnd": false,
+      "bestStandingSeconds": 0,
+      "uprightSeconds": 0,
+      "rootDisplacement": 0.4281848245244978,
+      "uprightTravel": 0,
+      "footPlacements": 0,
+      "alternations": 0,
+      "handContactSeconds": 0,
+      "footContactSeconds": 0,
+      "objectTravel": [
+        0.143314266423969,
+        0.07308877315191532,
+        3.3427415696563045e-10
+      ],
+      "contactTravel": [
+        0,
+        0,
+        0
+      ],
+      "footImpulses": [
+        0,
+        0,
+        0
+      ],
+      "handImpulses": [
+        0,
+        0,
+        0
+      ],
+      "kickCandidates": 0,
+      "pushCandidates": 0,
+      "maxGripSeconds": 0,
+      "maxHoldSeconds": 0,
+      "maxLift": 0,
+      "archiveEntries": 27,
+      "confirmedPrefixes": 3,
+      "counts": {
+        "teacherSegments": 30,
+        "skillSegments": 0,
+        "neuralSegments": 0,
+        "neuralSteps": 0,
+        "compositionProposals": 48,
+        "transferProposals": 6,
+        "directFailures": 0,
+        "decisions": 1
+      },
+      "transfers": 0,
+      "compositions": 0,
+      "policySamples": 360,
+      "policyError": 0.005176626634888563,
+      "worldError": 0.018138366103254863,
+      "predictions": 1200,
+      "activities": [
+        {
+          "time": 8.899999999999991,
+          "from": "recover",
+          "to": "explore",
+          "reason": "実測の進展が止まったため再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        }
+      ],
+      "log": [
+        {
+          "time": 3.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.608,
+          "head": 0.105,
+          "predictions": 400,
+          "direct": 0
+        },
+        {
+          "time": 6.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.573,
+          "head": 0.105,
+          "predictions": 800,
+          "direct": 0
+        },
+        {
+          "time": 9.5,
+          "task": "explore",
+          "mode": "teacher",
+          "pelvis": 0.585,
+          "head": 0.105,
+          "predictions": 1200,
+          "direct": 0
+        }
+      ]
+    },
+    {
+      "mode": "full",
+      "index": 2,
+      "pose": "side",
+      "seed": 123,
+      "layout": -1,
+      "physicalSeconds": 9,
+      "wallSeconds": 45.07671860000001,
+      "finite": true,
+      "recoveries": 0,
+      "standingAtEnd": false,
+      "bestStandingSeconds": 0,
+      "uprightSeconds": 0,
+      "rootDisplacement": 0.3259035338408808,
+      "uprightTravel": 0,
+      "footPlacements": 0,
+      "alternations": 0,
+      "handContactSeconds": 0.2,
+      "footContactSeconds": 0,
+      "objectTravel": [
+        0.06205523663634876,
+        0.22606649134630122,
+        3.413775373501778e-10
+      ],
+      "contactTravel": [
+        0.06205523656776687,
+        0,
+        0
+      ],
+      "footImpulses": [
+        0,
+        0,
+        0
+      ],
+      "handImpulses": [
+        26.412133624327673,
+        0,
+        0
+      ],
+      "kickCandidates": 0,
+      "pushCandidates": 1,
+      "maxGripSeconds": 0,
+      "maxHoldSeconds": 0,
+      "maxLift": 0,
+      "archiveEntries": 29,
+      "confirmedPrefixes": 1,
+      "counts": {
+        "teacherSegments": 30,
+        "skillSegments": 0,
+        "neuralSegments": 0,
+        "neuralSteps": 0,
+        "compositionProposals": 39,
+        "transferProposals": 17,
+        "directFailures": 0,
+        "decisions": 1
+      },
+      "transfers": 0,
+      "compositions": 0,
+      "policySamples": 360,
+      "policyError": 0.010130484760007195,
+      "worldError": 0.04000433882079533,
+      "predictions": 1200,
+      "activities": [
+        {
+          "time": 6.799999999999877,
+          "from": "recover",
+          "to": "push",
+          "reason": "活動を評価して再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        }
+      ],
+      "log": [
+        {
+          "time": 3.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.184,
+          "head": 0.415,
+          "predictions": 400,
+          "direct": 0
+        },
+        {
+          "time": 6.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.309,
+          "head": 0.656,
+          "predictions": 800,
+          "direct": 0
+        },
+        {
+          "time": 9.5,
+          "task": "push",
+          "mode": "teacher",
+          "pelvis": 0.164,
+          "head": 0.419,
+          "predictions": 1200,
+          "direct": 0
+        }
+      ]
+    },
+    {
+      "mode": "full",
+      "index": 3,
+      "pose": "supine",
+      "seed": 7,
+      "layout": 1,
+      "physicalSeconds": 9,
+      "wallSeconds": 44.4385294,
+      "finite": true,
+      "recoveries": 0,
+      "standingAtEnd": false,
+      "bestStandingSeconds": 0,
+      "uprightSeconds": 0,
+      "rootDisplacement": 0.2559008211141089,
+      "uprightTravel": 0,
+      "footPlacements": 0,
+      "alternations": 0,
+      "handContactSeconds": 0.1,
+      "footContactSeconds": 0.8000000000000002,
+      "objectTravel": [
+        0.6794677269944576,
+        0.4733687675951759,
+        0.585244466163707
+      ],
+      "contactTravel": [
+        0.29053898769482595,
+        0.30798965583372634,
+        0
+      ],
+      "footImpulses": [
+        2.398704984455585,
+        18.37104759524769,
+        0
+      ],
+      "handImpulses": [
+        0.14643286278039155,
+        0,
+        0
+      ],
+      "kickCandidates": 2,
+      "pushCandidates": 0,
+      "maxGripSeconds": 0,
+      "maxHoldSeconds": 0,
+      "maxLift": 0,
+      "archiveEntries": 25,
+      "confirmedPrefixes": 3,
+      "counts": {
+        "teacherSegments": 30,
+        "skillSegments": 0,
+        "neuralSegments": 0,
+        "neuralSteps": 0,
+        "compositionProposals": 50,
+        "transferProposals": 0,
+        "directFailures": 0,
+        "decisions": 0
+      },
+      "transfers": 0,
+      "compositions": 0,
+      "policySamples": 360,
+      "policyError": 0.0033748370938239125,
+      "worldError": 0.0031543140562206896,
+      "predictions": 1200,
+      "activities": [],
+      "log": [
+        {
+          "time": 3.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.509,
+          "head": 0.105,
+          "predictions": 400,
+          "direct": 0
+        },
+        {
+          "time": 6.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.544,
+          "head": 0.105,
+          "predictions": 800,
+          "direct": 0
+        },
+        {
+          "time": 9.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.543,
+          "head": 0.105,
+          "predictions": 1200,
+          "direct": 0
+        }
+      ]
+    },
+    {
+      "mode": "full",
+      "index": 4,
+      "pose": "standing",
+      "seed": 42,
+      "layout": -1,
+      "physicalSeconds": 9,
+      "wallSeconds": 39.59926109999997,
+      "finite": true,
+      "recoveries": 0,
+      "standingAtEnd": true,
+      "bestStandingSeconds": 6.8999999999999835,
+      "uprightSeconds": 8.999999999999993,
+      "rootDisplacement": 0.15370600240710494,
+      "uprightTravel": 0.8995867107931603,
+      "footPlacements": 0,
+      "alternations": 0,
+      "handContactSeconds": 0,
+      "footContactSeconds": 0,
+      "objectTravel": [
+        6.831131493800768e-11,
+        1.6661294566233664e-10,
+        3.3392127257725335e-10
+      ],
+      "contactTravel": [
+        0,
+        0,
+        0
+      ],
+      "footImpulses": [
+        0,
+        0,
+        0
+      ],
+      "handImpulses": [
+        0,
+        0,
+        0
+      ],
+      "kickCandidates": 0,
+      "pushCandidates": 0,
+      "maxGripSeconds": 0,
+      "maxHoldSeconds": 0,
+      "maxLift": 0,
+      "archiveEntries": 11,
+      "confirmedPrefixes": 4,
+      "counts": {
+        "teacherSegments": 30,
+        "skillSegments": 0,
+        "neuralSegments": 0,
+        "neuralSteps": 0,
+        "compositionProposals": 46,
+        "transferProposals": 15,
+        "directFailures": 0,
+        "decisions": 1
+      },
+      "transfers": 1,
+      "compositions": 2,
+      "policySamples": 360,
+      "policyError": 0.0023469027276633615,
+      "worldError": 0.00405142779780076,
+      "predictions": 1200,
+      "activities": [
+        {
+          "time": 6.799999999999877,
+          "from": "recover",
+          "to": "foot",
+          "reason": "実測の進展が止まったため再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        }
+      ],
+      "log": [
+        {
+          "time": 3.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.94,
+          "head": 1.51,
+          "predictions": 400,
+          "direct": 0
+        },
+        {
+          "time": 6.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.939,
+          "head": 1.508,
+          "predictions": 800,
+          "direct": 0
+        },
+        {
+          "time": 9.5,
+          "task": "foot",
+          "mode": "teacher",
+          "pelvis": 0.927,
+          "head": 1.491,
+          "predictions": 1200,
+          "direct": 0
+        }
+      ]
+    },
+    {
+      "mode": "full",
+      "index": 5,
+      "pose": "standing",
+      "seed": 123,
+      "layout": 1,
+      "physicalSeconds": 9,
+      "wallSeconds": 39.00924540000001,
+      "finite": true,
+      "recoveries": 0,
+      "standingAtEnd": true,
+      "bestStandingSeconds": 8.999999999999993,
+      "uprightSeconds": 8.999999999999993,
+      "rootDisplacement": 0.06484549315997538,
+      "uprightTravel": 0.7056532481793089,
+      "footPlacements": 0,
+      "alternations": 0,
+      "handContactSeconds": 0,
+      "footContactSeconds": 0,
+      "objectTravel": [
+        6.801062490957577e-11,
+        1.6685997028531574e-10,
+        3.338856344181629e-10
+      ],
+      "contactTravel": [
+        0,
+        0,
+        0
+      ],
+      "footImpulses": [
+        0,
+        0,
+        0
+      ],
+      "handImpulses": [
+        0,
+        0,
+        0
+      ],
+      "kickCandidates": 0,
+      "pushCandidates": 0,
+      "maxGripSeconds": 0,
+      "maxHoldSeconds": 0,
+      "maxLift": 0,
+      "archiveEntries": 8,
+      "confirmedPrefixes": 5,
+      "counts": {
+        "teacherSegments": 30,
+        "skillSegments": 0,
+        "neuralSegments": 0,
+        "neuralSteps": 0,
+        "compositionProposals": 48,
+        "transferProposals": 18,
+        "directFailures": 0,
+        "decisions": 1
+      },
+      "transfers": 4,
+      "compositions": 1,
+      "policySamples": 360,
+      "policyError": 0.0007127483059599454,
+      "worldError": 0.015120498369831632,
+      "predictions": 1200,
+      "activities": [
+        {
+          "time": 6.799999999999877,
+          "from": "recover",
+          "to": "lift",
+          "reason": "実測の進展が止まったため再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        }
+      ],
+      "log": [
+        {
+          "time": 3.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.939,
+          "head": 1.509,
+          "predictions": 400,
+          "direct": 0
+        },
+        {
+          "time": 6.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.938,
+          "head": 1.504,
+          "predictions": 800,
+          "direct": 0
+        },
+        {
+          "time": 9.5,
+          "task": "lift",
+          "mode": "teacher",
+          "pelvis": 0.936,
+          "head": 1.499,
+          "predictions": 1200,
+          "direct": 0
+        }
+      ]
+    },
+    {
+      "mode": "memory-off",
+      "index": 0,
+      "pose": "supine",
+      "seed": 42,
+      "layout": 0,
+      "physicalSeconds": 9,
+      "wallSeconds": 39.18241869999998,
+      "finite": true,
+      "recoveries": 0,
+      "standingAtEnd": false,
+      "bestStandingSeconds": 0,
+      "uprightSeconds": 0,
+      "rootDisplacement": 0.49749996406342084,
+      "uprightTravel": 0,
+      "footPlacements": 0,
+      "alternations": 0,
+      "handContactSeconds": 0.1,
+      "footContactSeconds": 0.05,
+      "objectTravel": [
+        0.07267272390303814,
+        0.6306662169524159,
+        0.41791655303802777
+      ],
+      "contactTravel": [
+        0,
+        0.15139426890079655,
+        0.3836833735110652
+      ],
+      "footImpulses": [
+        0,
+        0.7021757129715911,
+        0
+      ],
+      "handImpulses": [
+        0,
+        0,
+        0.17453220949574427
+      ],
+      "kickCandidates": 1,
+      "pushCandidates": 1,
+      "maxGripSeconds": 0,
+      "maxHoldSeconds": 0,
+      "maxLift": 0,
+      "archiveEntries": 0,
+      "confirmedPrefixes": 0,
+      "counts": {
+        "teacherSegments": 30,
+        "skillSegments": 0,
+        "neuralSegments": 0,
+        "neuralSteps": 0,
+        "compositionProposals": 0,
+        "transferProposals": 0,
+        "directFailures": 0,
+        "decisions": 0
+      },
+      "transfers": 0,
+      "compositions": 0,
+      "policySamples": 360,
+      "policyError": 0.023032780737946082,
+      "worldError": 0.001452577555706902,
+      "predictions": 1200,
+      "activities": [],
+      "log": [
+        {
+          "time": 3.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.43,
+          "head": 0.105,
+          "predictions": 400,
+          "direct": 0
+        },
+        {
+          "time": 6.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.471,
+          "head": 0.105,
+          "predictions": 800,
+          "direct": 0
+        },
+        {
+          "time": 9.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.57,
+          "head": 0.105,
+          "predictions": 1200,
+          "direct": 0
+        }
+      ]
+    },
+    {
+      "mode": "memory-off",
+      "index": 1,
+      "pose": "prone",
+      "seed": 7,
+      "layout": 1,
+      "physicalSeconds": 9,
+      "wallSeconds": 43.4929179,
+      "finite": true,
+      "recoveries": 0,
+      "standingAtEnd": false,
+      "bestStandingSeconds": 0,
+      "uprightSeconds": 0,
+      "rootDisplacement": 0.14185800793710265,
+      "uprightTravel": 0,
+      "footPlacements": 0,
+      "alternations": 0,
+      "handContactSeconds": 0,
+      "footContactSeconds": 0,
+      "objectTravel": [
+        0.5637069929007507,
+        0.1690188115018029,
+        3.3382073494347964e-10
+      ],
+      "contactTravel": [
+        0,
+        0,
+        0
+      ],
+      "footImpulses": [
+        0,
+        0,
+        0
+      ],
+      "handImpulses": [
+        0,
+        0,
+        0
+      ],
+      "kickCandidates": 0,
+      "pushCandidates": 0,
+      "maxGripSeconds": 0,
+      "maxHoldSeconds": 0,
+      "maxLift": 0,
+      "archiveEntries": 0,
+      "confirmedPrefixes": 0,
+      "counts": {
+        "teacherSegments": 30,
+        "skillSegments": 0,
+        "neuralSegments": 0,
+        "neuralSteps": 0,
+        "compositionProposals": 0,
+        "transferProposals": 0,
+        "directFailures": 0,
+        "decisions": 1
+      },
+      "transfers": 0,
+      "compositions": 0,
+      "policySamples": 360,
+      "policyError": 0.020213249077527844,
+      "worldError": 0.07137211575691466,
+      "predictions": 1200,
+      "activities": [
+        {
+          "time": 8.599999999999945,
+          "from": "recover",
+          "to": "explore",
+          "reason": "実測の進展が止まったため再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        }
+      ],
+      "log": [
+        {
+          "time": 3.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.484,
+          "head": 0.105,
+          "predictions": 400,
+          "direct": 0
+        },
+        {
+          "time": 6.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.55,
+          "head": 0.105,
+          "predictions": 800,
+          "direct": 0
+        },
+        {
+          "time": 9.5,
+          "task": "explore",
+          "mode": "teacher",
+          "pelvis": 0.19,
+          "head": 0.651,
+          "predictions": 1200,
+          "direct": 0
+        }
+      ]
+    },
+    {
+      "mode": "memory-off",
+      "index": 2,
+      "pose": "side",
+      "seed": 123,
+      "layout": -1,
+      "physicalSeconds": 9,
+      "wallSeconds": 42.67943489999999,
+      "finite": true,
+      "recoveries": 0,
+      "standingAtEnd": false,
+      "bestStandingSeconds": 0,
+      "uprightSeconds": 0,
+      "rootDisplacement": 0.3480452001985486,
+      "uprightTravel": 0,
+      "footPlacements": 0,
+      "alternations": 0,
+      "handContactSeconds": 0.15000000000000002,
+      "footContactSeconds": 0,
+      "objectTravel": [
+        0.7521550919741881,
+        0.04951081627725917,
+        3.3824064382746284e-10
+      ],
+      "contactTravel": [
+        0.2254573382870585,
+        0,
+        0
+      ],
+      "footImpulses": [
+        0,
+        0,
+        0
+      ],
+      "handImpulses": [
+        4.277735911557647,
+        0,
+        0
+      ],
+      "kickCandidates": 0,
+      "pushCandidates": 1,
+      "maxGripSeconds": 0,
+      "maxHoldSeconds": 0,
+      "maxLift": 0,
+      "archiveEntries": 0,
+      "confirmedPrefixes": 0,
+      "counts": {
+        "teacherSegments": 30,
+        "skillSegments": 0,
+        "neuralSegments": 0,
+        "neuralSteps": 0,
+        "compositionProposals": 0,
+        "transferProposals": 0,
+        "directFailures": 0,
+        "decisions": 1
+      },
+      "transfers": 0,
+      "compositions": 0,
+      "policySamples": 360,
+      "policyError": 0.02417134897586605,
+      "worldError": 0.07565755517175356,
+      "predictions": 1200,
+      "activities": [
+        {
+          "time": 6.799999999999877,
+          "from": "recover",
+          "to": "push",
+          "reason": "活動を評価して再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        }
+      ],
+      "log": [
+        {
+          "time": 3.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.283,
+          "head": 0.266,
+          "predictions": 400,
+          "direct": 0
+        },
+        {
+          "time": 6.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.269,
+          "head": 0.268,
+          "predictions": 800,
+          "direct": 0
+        },
+        {
+          "time": 9.5,
+          "task": "push",
+          "mode": "teacher",
+          "pelvis": 0.204,
+          "head": 0.105,
+          "predictions": 1200,
+          "direct": 0
+        }
+      ]
+    },
+    {
+      "mode": "memory-off",
+      "index": 3,
+      "pose": "supine",
+      "seed": 7,
+      "layout": 1,
+      "physicalSeconds": 9,
+      "wallSeconds": 37.134575499999976,
+      "finite": true,
+      "recoveries": 0,
+      "standingAtEnd": false,
+      "bestStandingSeconds": 0,
+      "uprightSeconds": 0,
+      "rootDisplacement": 0.2982584978895958,
+      "uprightTravel": 0,
+      "footPlacements": 0,
+      "alternations": 0,
+      "handContactSeconds": 0,
+      "footContactSeconds": 0.39999999999999997,
+      "objectTravel": [
+        0.36066277509058603,
+        0.7539714007391728,
+        1.102710188129875
+      ],
+      "contactTravel": [
+        0.044177847206412615,
+        0.5496105598671506,
+        0
+      ],
+      "footImpulses": [
+        1.8312215134712018,
+        12.50020168721923,
+        0
+      ],
+      "handImpulses": [
+        0,
+        0,
+        0
+      ],
+      "kickCandidates": 1,
+      "pushCandidates": 0,
+      "maxGripSeconds": 0,
+      "maxHoldSeconds": 0,
+      "maxLift": 0,
+      "archiveEntries": 0,
+      "confirmedPrefixes": 0,
+      "counts": {
+        "teacherSegments": 30,
+        "skillSegments": 0,
+        "neuralSegments": 0,
+        "neuralSteps": 0,
+        "compositionProposals": 0,
+        "transferProposals": 0,
+        "directFailures": 0,
+        "decisions": 1
+      },
+      "transfers": 0,
+      "compositions": 0,
+      "policySamples": 360,
+      "policyError": 0.005591452379804135,
+      "worldError": 0.010905449502098551,
+      "predictions": 1200,
+      "activities": [
+        {
+          "time": 9.500000000000085,
+          "from": "recover",
+          "to": "explore",
+          "reason": "実測の進展が止まったため再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        }
+      ],
+      "log": [
+        {
+          "time": 3.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.55,
+          "head": 0.105,
+          "predictions": 400,
+          "direct": 0
+        },
+        {
+          "time": 6.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.563,
+          "head": 0.105,
+          "predictions": 800,
+          "direct": 0
+        },
+        {
+          "time": 9.5,
+          "task": "explore",
+          "mode": "teacher",
+          "pelvis": 0.549,
+          "head": 0.105,
+          "predictions": 1200,
+          "direct": 0
+        }
+      ]
+    },
+    {
+      "mode": "memory-off",
+      "index": 4,
+      "pose": "standing",
+      "seed": 42,
+      "layout": -1,
+      "physicalSeconds": 9,
+      "wallSeconds": 42.750277000000004,
+      "finite": true,
+      "recoveries": 0,
+      "standingAtEnd": false,
+      "bestStandingSeconds": 7.349999999999982,
+      "uprightSeconds": 8.549999999999986,
+      "rootDisplacement": 1.3722319920708628,
+      "uprightTravel": 1.3411296396189691,
+      "footPlacements": 0,
+      "alternations": 0,
+      "handContactSeconds": 0,
+      "footContactSeconds": 0.05,
+      "objectTravel": [
+        0.2579422203768029,
+        1.7069166913543075e-10,
+        0.2683062154859125
+      ],
+      "contactTravel": [
+        0.22791491496840516,
+        0,
+        0
+      ],
+      "footImpulses": [
+        0.18684450593479487,
+        0,
+        0
+      ],
+      "handImpulses": [
+        0,
+        0,
+        0
+      ],
+      "kickCandidates": 1,
+      "pushCandidates": 0,
+      "maxGripSeconds": 0,
+      "maxHoldSeconds": 0,
+      "maxLift": 0,
+      "archiveEntries": 0,
+      "confirmedPrefixes": 0,
+      "counts": {
+        "teacherSegments": 30,
+        "skillSegments": 0,
+        "neuralSegments": 0,
+        "neuralSteps": 0,
+        "compositionProposals": 0,
+        "transferProposals": 0,
+        "directFailures": 0,
+        "decisions": 2
+      },
+      "transfers": 0,
+      "compositions": 0,
+      "policySamples": 360,
+      "policyError": 0.008057055451231785,
+      "worldError": 0.0930185154469044,
+      "predictions": 1200,
+      "activities": [
+        {
+          "time": 6.799999999999877,
+          "from": "recover",
+          "to": "foot",
+          "reason": "実測の進展が止まったため再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        },
+        {
+          "time": 9.200000000000038,
+          "from": "foot",
+          "to": "recover",
+          "reason": "活動を評価して再選択 / 身体の不安定さを検出（設計した安全優先則）"
+        }
+      ],
+      "log": [
+        {
+          "time": 3.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.938,
+          "head": 1.503,
+          "predictions": 400,
+          "direct": 0
+        },
+        {
+          "time": 6.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.939,
+          "head": 1.506,
+          "predictions": 800,
+          "direct": 0
+        },
+        {
+          "time": 9.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.319,
+          "head": 0.232,
+          "predictions": 1200,
+          "direct": 0
+        }
+      ]
+    },
+    {
+      "mode": "memory-off",
+      "index": 5,
+      "pose": "standing",
+      "seed": 123,
+      "layout": 1,
+      "physicalSeconds": 9,
+      "wallSeconds": 39.269294400000014,
+      "finite": true,
+      "recoveries": 0,
+      "standingAtEnd": true,
+      "bestStandingSeconds": 8.999999999999993,
+      "uprightSeconds": 8.999999999999993,
+      "rootDisplacement": 0.05012286959609904,
+      "uprightTravel": 1.0548127290409268,
+      "footPlacements": 0,
+      "alternations": 0,
+      "handContactSeconds": 0,
+      "footContactSeconds": 0,
+      "objectTravel": [
+        6.591052703619482e-11,
+        1.6638543320901533e-10,
+        3.338769469229952e-10
+      ],
+      "contactTravel": [
+        0,
+        0,
+        0
+      ],
+      "footImpulses": [
+        0,
+        0,
+        0
+      ],
+      "handImpulses": [
+        0,
+        0,
+        0
+      ],
+      "kickCandidates": 0,
+      "pushCandidates": 0,
+      "maxGripSeconds": 0,
+      "maxHoldSeconds": 0,
+      "maxLift": 0,
+      "archiveEntries": 0,
+      "confirmedPrefixes": 0,
+      "counts": {
+        "teacherSegments": 30,
+        "skillSegments": 0,
+        "neuralSegments": 0,
+        "neuralSteps": 0,
+        "compositionProposals": 0,
+        "transferProposals": 0,
+        "directFailures": 0,
+        "decisions": 1
+      },
+      "transfers": 0,
+      "compositions": 0,
+      "policySamples": 360,
+      "policyError": 0.001517073482080108,
+      "worldError": 0.001377357559997933,
+      "predictions": 1200,
+      "activities": [
+        {
+          "time": 6.799999999999877,
+          "from": "recover",
+          "to": "lift",
+          "reason": "実測の進展が止まったため再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        }
+      ],
+      "log": [
+        {
+          "time": 3.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.921,
+          "head": 1.486,
+          "predictions": 400,
+          "direct": 0
+        },
+        {
+          "time": 6.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.935,
+          "head": 1.5,
+          "predictions": 800,
+          "direct": 0
+        },
+        {
+          "time": 9.5,
+          "task": "lift",
+          "mode": "teacher",
+          "pelvis": 0.922,
+          "head": 1.399,
+          "predictions": 1200,
+          "direct": 0
+        }
+      ]
+    }
+  ]
+}

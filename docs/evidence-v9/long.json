@@ -1,0 +1,570 @@
+{
+  "source": {
+    "commit": "22490690bfe07df777355e093a98b1d8028799e8",
+    "sha256": {
+      "model": "5cdf214ee1d0b2ea76f5e4df8d393722df77b7f27713af25555690bb3d1e0123",
+      "development": "582f797448d89b6a4150c5a640ab6a0fa736f0374637ece5e06ac7481b538613",
+      "body-experience": "88ad600af6e16c272d01de97a53840c5e4479ddeb6e2e12a5b3499954fc4d699",
+      "learning": "9d95aee958470c155aa15a3ff8bf425b5b6bb7eec98a3e2188f733accf92f72e",
+      "recovery": "e5cb6063b2071091ce3baa9511573c03981f5f41a47403ae4ee0fe52444804ba"
+    }
+  },
+  "protocol": {
+    "timestep": 0.005,
+    "control": 0.05,
+    "horizon": 1.2,
+    "candidates": 20,
+    "rounds": 2,
+    "matched": "same initial pose/seed/layout/physical duration and maximum teacher budget; saved rollouts are not reinvested",
+    "reset": "only between evaluation conditions; no live autonomous body resets"
+  },
+  "results": [
+    {
+      "mode": "full",
+      "index": 0,
+      "pose": "supine",
+      "seed": 42,
+      "layout": 0,
+      "physicalSeconds": 120,
+      "wallSeconds": 493.1381248,
+      "finite": true,
+      "recoveries": 1,
+      "standingAtEnd": false,
+      "bestStandingSeconds": 4.699999999999991,
+      "uprightSeconds": 12.450000000000042,
+      "rootDisplacement": 0.5904605713962228,
+      "uprightTravel": 3.7955539913777114,
+      "footPlacements": 4,
+      "alternations": 0,
+      "handContactSeconds": 1.2000000000000004,
+      "footContactSeconds": 0.2,
+      "objectTravel": [
+        0.9180306801205,
+        2.1552408793955773,
+        1.147861595117787
+      ],
+      "contactTravel": [
+        0.4241114245912259,
+        1.8362073237385839,
+        1.1219323180065772
+      ],
+      "footImpulses": [
+        1.4285469701021432,
+        0.7638075848773281,
+        0
+      ],
+      "handImpulses": [
+        2.578722675744434,
+        10.90027210764378,
+        0.3113101473976797
+      ],
+      "kickCandidates": 2,
+      "pushCandidates": 3,
+      "maxGripSeconds": 0,
+      "maxHoldSeconds": 0,
+      "maxLift": 0,
+      "archiveEntries": 233,
+      "confirmedPrefixes": 41,
+      "counts": {
+        "teacherSegments": 376,
+        "skillSegments": 11,
+        "neuralSegments": 13,
+        "neuralSteps": 78,
+        "compositionProposals": 581,
+        "transferProposals": 390,
+        "directFailures": 0,
+        "decisions": 20
+      },
+      "transfers": 45,
+      "compositions": 7,
+      "policySamples": 4800,
+      "policyError": 0.003280284344965664,
+      "worldError": 0.02415775100302591,
+      "predictions": 15040,
+      "activities": [
+        {
+          "time": 7.999999999999852,
+          "from": "recover",
+          "to": "foot",
+          "reason": "活動を評価して再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        },
+        {
+          "time": 14.000000000000789,
+          "from": "foot",
+          "to": "explore",
+          "reason": "活動を評価して再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        },
+        {
+          "time": 15.200000000000976,
+          "from": "explore",
+          "to": "recover",
+          "reason": "活動を評価して再選択 / 身体の不安定さを検出（設計した安全優先則）"
+        },
+        {
+          "time": 22.99999999999971,
+          "from": "recover",
+          "to": "hand",
+          "reason": "活動を評価して再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        },
+        {
+          "time": 24.19999999999947,
+          "from": "hand",
+          "to": "recover",
+          "reason": "活動を評価して再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        },
+        {
+          "time": 28.099999999998694,
+          "from": "recover",
+          "to": "hand",
+          "reason": "活動を評価して再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        },
+        {
+          "time": 34.399999999999146,
+          "from": "hand",
+          "to": "rest",
+          "reason": "実測の進展が止まったため再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        },
+        {
+          "time": 37.40000000000068,
+          "from": "rest",
+          "to": "lift",
+          "reason": "活動を評価して再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        },
+        {
+          "time": 43.40000000000375,
+          "from": "lift",
+          "to": "hand",
+          "reason": "活動を評価して再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        },
+        {
+          "time": 49.40000000000682,
+          "from": "hand",
+          "to": "rest",
+          "reason": "活動を評価して再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        },
+        {
+          "time": 52.1000000000082,
+          "from": "rest",
+          "to": "recover",
+          "reason": "活動を評価して再選択 / 身体の不安定さを検出（設計した安全優先則）"
+        },
+        {
+          "time": 58.10000000001127,
+          "from": "recover",
+          "to": "hand",
+          "reason": "活動を評価して再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        },
+        {
+          "time": 64.40000000001392,
+          "from": "hand",
+          "to": "push",
+          "reason": "実測の進展が止まったため再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        },
+        {
+          "time": 77.60000000000191,
+          "from": "push",
+          "to": "hand",
+          "reason": "実測の進展が止まったため再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        },
+        {
+          "time": 87.19999999999318,
+          "from": "hand",
+          "to": "push",
+          "reason": "活動を評価して再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        },
+        {
+          "time": 93.49999999998745,
+          "from": "push",
+          "to": "hand",
+          "reason": "実測の進展が止まったため再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        },
+        {
+          "time": 99.79999999998172,
+          "from": "hand",
+          "to": "rest",
+          "reason": "活動を評価して再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        },
+        {
+          "time": 103.09999999997872,
+          "from": "rest",
+          "to": "push",
+          "reason": "活動を評価して再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        },
+        {
+          "time": 109.39999999997299,
+          "from": "push",
+          "to": "hand",
+          "reason": "実測の進展が止まったため再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        },
+        {
+          "time": 115.69999999996726,
+          "from": "hand",
+          "to": "balance",
+          "reason": "活動を評価して再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        }
+      ],
+      "log": [
+        {
+          "time": 3.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.598,
+          "head": 0.105,
+          "predictions": 400,
+          "direct": 0
+        },
+        {
+          "time": 6.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.908,
+          "head": 1.453,
+          "predictions": 800,
+          "direct": 0
+        },
+        {
+          "time": 9.5,
+          "task": "foot",
+          "mode": "teacher",
+          "pelvis": 0.917,
+          "head": 1.445,
+          "predictions": 1200,
+          "direct": 0
+        },
+        {
+          "time": 12.5,
+          "task": "foot",
+          "mode": "teacher",
+          "pelvis": 0.928,
+          "head": 1.445,
+          "predictions": 1600,
+          "direct": 0
+        },
+        {
+          "time": 15.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.251,
+          "head": 0.519,
+          "predictions": 2000,
+          "direct": 0
+        },
+        {
+          "time": 18.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.48,
+          "head": 0.971,
+          "predictions": 2400,
+          "direct": 0
+        },
+        {
+          "time": 21.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.669,
+          "head": 0.941,
+          "predictions": 2800,
+          "direct": 0
+        },
+        {
+          "time": 24.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.778,
+          "head": 1.3,
+          "predictions": 3200,
+          "direct": 0
+        },
+        {
+          "time": 27.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.442,
+          "head": 0.874,
+          "predictions": 3600,
+          "direct": 0
+        },
+        {
+          "time": 30.5,
+          "task": "hand",
+          "mode": "teacher",
+          "pelvis": 0.344,
+          "head": 0.651,
+          "predictions": 4000,
+          "direct": 0
+        },
+        {
+          "time": 33.5,
+          "task": "hand",
+          "mode": "teacher",
+          "pelvis": 0.356,
+          "head": 0.648,
+          "predictions": 4400,
+          "direct": 0
+        },
+        {
+          "time": 36.5,
+          "task": "rest",
+          "mode": "neural",
+          "pelvis": 0.371,
+          "head": 0.646,
+          "predictions": 4600,
+          "direct": 5
+        },
+        {
+          "time": 39.5,
+          "task": "lift",
+          "mode": "teacher",
+          "pelvis": 0.357,
+          "head": 0.655,
+          "predictions": 4880,
+          "direct": 8
+        },
+        {
+          "time": 42.5,
+          "task": "lift",
+          "mode": "teacher",
+          "pelvis": 0.36,
+          "head": 0.605,
+          "predictions": 5280,
+          "direct": 8
+        },
+        {
+          "time": 45.5,
+          "task": "hand",
+          "mode": "teacher",
+          "pelvis": 0.399,
+          "head": 0.757,
+          "predictions": 5680,
+          "direct": 8
+        },
+        {
+          "time": 48.5,
+          "task": "hand",
+          "mode": "teacher",
+          "pelvis": 0.461,
+          "head": 0.933,
+          "predictions": 6080,
+          "direct": 8
+        },
+        {
+          "time": 51.5,
+          "task": "rest",
+          "mode": "teacher",
+          "pelvis": 0.846,
+          "head": 1.414,
+          "predictions": 6480,
+          "direct": 8
+        },
+        {
+          "time": 54.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.51,
+          "head": 1.057,
+          "predictions": 6880,
+          "direct": 8
+        },
+        {
+          "time": 57.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.508,
+          "head": 1.071,
+          "predictions": 7280,
+          "direct": 8
+        },
+        {
+          "time": 60.5,
+          "task": "hand",
+          "mode": "skill",
+          "pelvis": 0.481,
+          "head": 0.935,
+          "predictions": 7640,
+          "direct": 9
+        },
+        {
+          "time": 63.5,
+          "task": "hand",
+          "mode": "teacher",
+          "pelvis": 0.52,
+          "head": 1.068,
+          "predictions": 8000,
+          "direct": 10
+        },
+        {
+          "time": 66.5,
+          "task": "push",
+          "mode": "teacher",
+          "pelvis": 0.448,
+          "head": 0.987,
+          "predictions": 8400,
+          "direct": 10
+        },
+        {
+          "time": 69.5,
+          "task": "push",
+          "mode": "teacher",
+          "pelvis": 0.46,
+          "head": 0.983,
+          "predictions": 8800,
+          "direct": 10
+        },
+        {
+          "time": 72.5,
+          "task": "push",
+          "mode": "teacher",
+          "pelvis": 0.518,
+          "head": 1.045,
+          "predictions": 9200,
+          "direct": 10
+        },
+        {
+          "time": 75.5,
+          "task": "push",
+          "mode": "teacher",
+          "pelvis": 0.516,
+          "head": 1.032,
+          "predictions": 9600,
+          "direct": 10
+        },
+        {
+          "time": 78.5,
+          "task": "hand",
+          "mode": "teacher",
+          "pelvis": 0.519,
+          "head": 1.004,
+          "predictions": 10000,
+          "direct": 10
+        },
+        {
+          "time": 81.5,
+          "task": "hand",
+          "mode": "teacher",
+          "pelvis": 0.492,
+          "head": 0.962,
+          "predictions": 10400,
+          "direct": 10
+        },
+        {
+          "time": 84.5,
+          "task": "hand",
+          "mode": "teacher",
+          "pelvis": 0.441,
+          "head": 0.862,
+          "predictions": 10760,
+          "direct": 11
+        },
+        {
+          "time": 87.5,
+          "task": "push",
+          "mode": "teacher",
+          "pelvis": 0.32,
+          "head": 0.728,
+          "predictions": 11160,
+          "direct": 11
+        },
+        {
+          "time": 90.5,
+          "task": "push",
+          "mode": "teacher",
+          "pelvis": 0.314,
+          "head": 0.695,
+          "predictions": 11560,
+          "direct": 11
+        },
+        {
+          "time": 93.5,
+          "task": "hand",
+          "mode": "teacher",
+          "pelvis": 0.314,
+          "head": 0.696,
+          "predictions": 11960,
+          "direct": 11
+        },
+        {
+          "time": 96.5,
+          "task": "hand",
+          "mode": "teacher",
+          "pelvis": 0.504,
+          "head": 0.972,
+          "predictions": 12360,
+          "direct": 11
+        },
+        {
+          "time": 99.5,
+          "task": "hand",
+          "mode": "skill",
+          "pelvis": 0.519,
+          "head": 1.072,
+          "predictions": 12680,
+          "direct": 13
+        },
+        {
+          "time": 102.5,
+          "task": "rest",
+          "mode": "skill",
+          "pelvis": 0.503,
+          "head": 0.997,
+          "predictions": 12840,
+          "direct": 19
+        },
+        {
+          "time": 105.5,
+          "task": "push",
+          "mode": "teacher",
+          "pelvis": 0.487,
+          "head": 0.953,
+          "predictions": 13200,
+          "direct": 20
+        },
+        {
+          "time": 108.5,
+          "task": "push",
+          "mode": "teacher",
+          "pelvis": 0.477,
+          "head": 0.935,
+          "predictions": 13600,
+          "direct": 20
+        },
+        {
+          "time": 111.5,
+          "task": "hand",
+          "mode": "teacher",
+          "pelvis": 0.444,
+          "head": 0.937,
+          "predictions": 14000,
+          "direct": 20
+        },
+        {
+          "time": 114.5,
+          "task": "hand",
+          "mode": "teacher",
+          "pelvis": 0.518,
+          "head": 1.036,
+          "predictions": 14400,
+          "direct": 20
+        },
+        {
+          "time": 117.5,
+          "task": "balance",
+          "mode": "teacher",
+          "pelvis": 0.521,
+          "head": 1.038,
+          "predictions": 14800,
+          "direct": 20
+        },
+        {
+          "time": 120.5,
+          "task": "balance",
+          "mode": "teacher",
+          "pelvis": 0.468,
+          "head": 0.747,
+          "predictions": 15040,
+          "direct": 24
+        }
+      ]
+    }
+  ]
+}
