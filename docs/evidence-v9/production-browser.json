@@ -1,0 +1,245 @@
+{
+  "report": {
+    "start": {
+      "p": [
+        -0.00171505004254567,
+        0.000888572215833311,
+        0.12629430470971548
+      ],
+      "h": [
+        -0.5716510812565095,
+        0.000816004411560701,
+        0.13007403218346686
+      ],
+      "t": [
+        -0.10165121729362905,
+        0.0011027286576959054,
+        0.12986034062959692
+      ],
+      "l": [
+        0.8469850627057232,
+        0.09484928451405304,
+        0.07688348200404861
+      ],
+      "r": [
+        0.8466040211397963,
+        -0.1035726196702967,
+        0.0769373690772074
+      ],
+      "u": 0.035660359198814454,
+      "forward": 0.9993622522548059,
+      "speed": 0.002104017846029359,
+      "balance": 0.8485258350074104,
+      "feet": true,
+      "standing": false
+    },
+    "end": {
+      "p": [
+        -0.6469599057074379,
+        -0.10240455672052895,
+        0.9168489853830071
+      ],
+      "h": [
+        -0.625852855038199,
+        0.09442972893425547,
+        1.4449908425908
+      ],
+      "t": [
+        -0.6516285574053143,
+        -0.09719587138376107,
+        1.0166040518627928
+      ],
+      "l": [
+        -0.4932255227142032,
+        0.1430266233987404,
+        0.09032718249233324
+      ],
+      "r": [
+        -0.8681480635797447,
+        -0.28434219354881085,
+        0.09403873133758278
+      ],
+      "u": 0.9975506647978561,
+      "forward": 0.0655278080917905,
+      "speed": 0.008292581748318132,
+      "balance": 0.04631803586369205,
+      "feet": true,
+      "standing": true
+    },
+    "support": {
+      "feet": 2,
+      "hands": 0
+    },
+    "maxRootForce": 0,
+    "time": 9.500000000000085,
+    "trials": 30,
+    "memory": 18,
+    "archive": 28,
+    "policySamples": 360,
+    "counts": {
+      "teacherSegments": 30,
+      "skillSegments": 0,
+      "neuralSegments": 0,
+      "neuralSteps": 0,
+      "compositionProposals": 27,
+      "transferProposals": 13,
+      "directFailures": 0,
+      "decisions": 1
+    },
+    "metrics": {
+      "seconds": 8.999999999999993,
+      "standingSeconds": 4.449999999999992,
+      "uprightTravel": 1.1487584902100327,
+      "footPlacements": 1,
+      "alternations": 0,
+      "handContactSeconds": 0.15000000000000002,
+      "footContactSeconds": 0.2,
+      "objectTravel": [
+        0.15365316672427012,
+        0.1309561300142343,
+        1.147861594640079
+      ],
+      "contactTravel": [
+        0.1012385087673102,
+        0.11498656499759052,
+        1.1219323180065772
+      ],
+      "footImpulses": [
+        1.4285469701021432,
+        0.7638075848773281,
+        0
+      ],
+      "handImpulses": [
+        0,
+        0,
+        0.3113101473976797
+      ],
+      "kickCandidates": 2,
+      "pushCandidates": 1,
+      "holdEpisodes": 0,
+      "maxGripSeconds": 0,
+      "maxHoldSeconds": 0,
+      "maxLift": 0,
+      "events": [
+        {
+          "time": 1.0499999999999996,
+          "type": "hand-impulse-and-motion",
+          "object": 2
+        },
+        {
+          "time": 1.9999999999999793,
+          "type": "foot-impulse-and-motion",
+          "object": 0
+        },
+        {
+          "time": 2.1499999999999764,
+          "type": "foot-impulse-and-motion",
+          "object": 1
+        }
+      ]
+    },
+    "predictions": 1200,
+    "reuses": 69,
+    "recoveries": 1,
+    "bestStandingSeconds": 3.699999999999995,
+    "peakHead": 1.536025817369648,
+    "task": "foot",
+    "events": [
+      {
+        "time": 7.999999999999852,
+        "from": "recover",
+        "to": "foot",
+        "target": 0,
+        "reason": "活動を評価して再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択",
+        "candidates": [
+          {
+            "task": "foot",
+            "score": 1.59630743637681,
+            "novelty": 1,
+            "learningProgress": 0,
+            "experience": 0
+          },
+          {
+            "task": "explore",
+            "score": 1.541983270458877,
+            "novelty": 1,
+            "learningProgress": 0,
+            "experience": 0
+          },
+          {
+            "task": "grasp",
+            "score": 1.5139966417104005,
+            "novelty": 1,
+            "learningProgress": 0,
+            "experience": 0
+          },
+          {
+            "task": "push",
+            "score": 1.4715345080476254,
+            "novelty": 1,
+            "learningProgress": 0,
+            "experience": 0
+          },
+          {
+            "task": "balance",
+            "score": 1.4676171672530471,
+            "novelty": 1,
+            "learningProgress": 0,
+            "experience": 0
+          },
+          {
+            "task": "lift",
+            "score": 1.45969124189578,
+            "novelty": 1,
+            "learningProgress": 0,
+            "experience": 0
+          },
+          {
+            "task": "hand",
+            "score": 1.45502639291808,
+            "novelty": 1,
+            "learningProgress": 0,
+            "experience": 0
+          },
+          {
+            "task": "wander",
+            "score": 1.4391187822911888,
+            "novelty": 1,
+            "learningProgress": 0,
+            "experience": 0
+          },
+          {
+            "task": "rest",
+            "score": 0.9344416367722231,
+            "novelty": 1,
+            "learningProgress": 0,
+            "experience": 0
+          },
+          {
+            "task": "recover",
+            "score": -0.12497180541761282,
+            "novelty": 0.5773502691896258,
+            "learningProgress": 0,
+            "experience": 25
+          }
+        ]
+      }
+    ],
+    "exact": true,
+    "delta": 0,
+    "rejected": true,
+    "finite": true
+  },
+  "wasm": [
+    {
+      "status": 200,
+      "type": "application/wasm"
+    },
+    {
+      "status": 200,
+      "type": "application/wasm"
+    }
+  ],
+  "errors": [],
+  "sameOrigin": true
+}

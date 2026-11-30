@@ -50,6 +50,8 @@ An earlier 60s version mostly sat while replaying a stable prefix under changing
 
 ## Browser and interpretation
 
+PR #3 merged as `22046efb3b990b44f3b069e6f7b8380e1c01bc53`; GitHub Pages reported that exact commit built. The full suite was repeated against `https://saborineko.github.io/HOMUNCULUS/`: all 10 rule/physical tests and six live browser tests passed. Production index, learning/controller modules and the 11,201,302-byte WASM binary matched local SHA-256 hashes. The [production browser report](evidence-v9/production-browser.json) records actual WASM MIME/status, physical metrics, zero page errors and same-origin requests. All test saves were isolated from the user's profile.
+
 Ten rule/real-physics tests and six isolated-profile browser tests cover actual WASM stepping, online experience, observed composition, contact measurement, complete-state deterministic continuation, periodic autosave, malformed-import rejection, invalid-record protection, v7/v8 read-only migration, retained v5/v6 saves, old-version startup, object containment and desktop/mobile layout. Constructed fixtures verify rules, not autonomously acquired abilities. A 390px viewport checks mobile layout, not physical smartphone performance.
 
 v9 uses separate IndexedDB and retains v5–v8. Physical integration state, network weights, replay, motor archive, interests, RNG and executed-prefix phase are saved. Migration preserves original records. A closed page does not learn. Archives are bounded; this is not unlimited lifelong memory.
