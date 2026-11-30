@@ -12,12 +12,13 @@ export class BodyExperience {
   reset(){this.metrics={seconds:0,standingSeconds:0,uprightTravel:0,footPlacements:0,alternations:0,handContactSeconds:0,footContactSeconds:0,objectTravel:[0,0,0],contactTravel:[0,0,0],footImpulses:[0,0,0],handImpulses:[0,0,0],kickCandidates:0,pushCandidates:0,holdEpisodes:0,maxGripSeconds:0,maxHoldSeconds:0,maxLift:0,events:[]};this.last=null;this.groundFeet=[false,false];this.lifted=[false,false];this.touchXY=[null,null];this.lastFoot=null;this.gripSeconds=0;this.holdSeconds=0;this.gripTimes=[0,0,0];this.holdTimes=[0,0,0];this.contactHistory=OBJECTS.map(()=>({foot:-100,hand:-100,start:null,noted:false}));this.externalUntil=0;this.contacts={hand:0,foot:0,floorFeet:0,floorHands:0,grip:false,held:false,force:0};}
   pos(d,n){return Array.from(d.xpos.slice(this.body[n]*3,this.body[n]*3+3));}
   scan(d){
-    const result={hand:0,foot:0,floorFeet:0,floorHands:0,grip:false,held:false,force:0,objects:OBJECTS.map(()=>({hand:0,foot:0,handForce:0,footForce:0,floor:false,fingers:{L:[],R:[]}})),feet:[false,false]};
+    const result={hand:0,foot:0,floorFeet:0,floorHands:0,grip:false,held:false,force:0,objects:OBJECTS.map(()=>({hand:0,foot:0,handForce:0,footForce:0,floor:false,supported:false,fingers:{L:[],R:[]}})),feet:[false,false]};
     const v=d.contact;
     try{for(let i=0;i<d.ncon;i++){
       const c=v.get(i);try{
-        this.mj.mj_contactForce(this.model,d,i,this.force);const f=this.force.GetView(),magnitude=Math.hypot(f[0],f[1],f[2]);if(magnitude<.02)continue;
-        const g=Array.from(c.geom),b=g.map(g=>this.model.geom_bodyid[g]);result.force+=magnitude;
+        const g=Array.from(c.geom),b=g.map(g=>this.model.geom_bodyid[g]);
+        for(let k=0;k<OBJECTS.length;k++)if(b.includes(this.body[OBJECTS[k]])&&c.dist<=0){const other=b.find(id=>id!==this.body[OBJECTS[k]]),name=Object.keys(this.body).find(n=>this.body[n]===other)||'';if(!/palm|finger|thumb/.test(name))result.objects[k].supported=true;if(g.includes(this.recovery.floor))result.objects[k].floor=true;}
+        this.mj.mj_contactForce(this.model,d,i,this.force);const f=this.force.GetView(),magnitude=Math.hypot(f[0],f[1],f[2]);if(magnitude<.02)continue;result.force+=magnitude;
         if(g.includes(this.recovery.floor)){
           for(let side=0;side<2;side++){const p=side===0?'L':'R';if(b.includes(this.body[p+'foot'])){result.feet[side]=true;}if(b.includes(this.body[p+'palm']))result.floorHands++;}
         }
@@ -31,7 +32,7 @@ export class BodyExperience {
       }finally{c.delete();}
     }}finally{v.delete();}
     result.floorFeet=result.feet.filter(Boolean).length;
-    for(const o of result.objects){o.grip=Object.values(o.fingers).some(points=>points.some(a=>points.some(b=>a.name!==b.name&&a.direction.reduce((s,x,i)=>s+x*b.direction[i],0)<-.2*Math.hypot(...a.direction)*Math.hypot(...b.direction))));o.held=o.grip&&!o.floor;}
+    for(const o of result.objects){o.grip=Object.values(o.fingers).some(points=>points.some(a=>points.some(b=>a.name!==b.name&&a.direction.reduce((s,x,i)=>s+x*b.direction[i],0)<-.2*Math.hypot(...a.direction)*Math.hypot(...b.direction))));o.held=o.grip&&!o.supported;}
     result.grip=result.objects.some(o=>o.grip);result.held=result.objects.some(o=>o.held);return result;
   }
   features(d){

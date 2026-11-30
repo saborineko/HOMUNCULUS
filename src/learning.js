@@ -27,21 +27,22 @@ export class MLP {
 }
 
 export class MotorArchive {
-  constructor(){this.entries=[];this.nextId=1;this.direct=0;this.failures=0;this.transfers=0;this.compositions=0;}
+  constructor(){this.entries=[];this.nextId=1;this.direct=0;this.failures=0;this.transfers=0;this.effectiveTransfers=0;this.compositions=0;}
   distance(a,b){const n=Math.min(4,a.length),body=a.slice(0,n).reduce((s,v,i)=>s+(v-b[i])**2,0)/n,rest=a.slice(n).reduce((s,v,i)=>s+(v-b[i+n])**2,0)/Math.max(1,a.length-n);return .6*body+.4*rest;}
   near(from){return this.entries.map(e=>({e,d:this.distance(e.from,from)})).filter(v=>v.d<.018).sort((a,b)=>a.d-b.d);}
   observe({from,to,samples,task,safe,gain,source,anchor,predecessor}){
     if(samples.length!==6)return null;
     const flat=samples.flat(),nearest=this.near(from).find(({e})=>e.samples.flat().reduce((s,v,i)=>s+(v-flat[i])**2,0)/flat.length<.003);
     let entry=nearest?.e;
-    if(!entry){entry={id:this.nextId++,from:from.slice(),to:to.slice(),samples:structuredClone(samples),task,observations:0,reproductions:0,failures:0,error:0,gain:0,uses:0,predecessor:predecessor??null};this.entries.push(entry);if(this.entries.length>256){const index=this.entries.findIndex(e=>e.reproductions<2);this.entries.splice(index<0?0:index,1);}}
+    if(!entry){entry={id:this.nextId++,from:from.slice(),to:to.slice(),samples:structuredClone(samples),task,outcomes:{},observations:0,reproductions:0,failures:0,error:0,gain:0,uses:0,predecessor:predecessor??null};this.entries.push(entry);if(this.entries.length>256){let index=this.entries.findIndex(e=>e.reproductions<2);if(index<0){let value=Infinity;for(let i=0;i<this.entries.length;i++){const e=this.entries[i],utility=e.uses+e.reproductions*.5+(e.from[0]>.75&&e.from[1]>1.25?10:0);if(utility<value){value=utility;index=i;}}}this.entries.splice(index,1);}}
     const error=this.distance(entry.to,to);entry.observations++;entry.error=.8*entry.error+.2*error;entry.gain=.8*entry.gain+.2*gain;
+    const outcome=entry.outcomes[task]??={n:0,gain:0,safe:0};outcome.n++;outcome.gain+=(gain-outcome.gain)/outcome.n;if(safe)outcome.safe++;
     if(safe&&error<.018&&gain>-.15)entry.reproductions++;else entry.failures++;
     if(source==='skill'||source==='neural'){this.direct++;if(!safe||error>.04)this.failures++;}
-    if(anchor&&anchor.task!==task)this.transfers++;
+    if(anchor&&anchor.task!==task){this.transfers++;if(safe&&gain>.015)this.effectiveTransfers++;}
     return entry;
   }
-  trusted(from){return this.near(from).filter(({e,d})=>d<.006&&e.reproductions>=2&&e.failures===0&&e.error<.01)[0]?.e;}
+  trusted(from,task=null){return this.near(from).filter(({e,d})=>{const outcome=task?e.outcomes[task]:null,effective=!task||outcome&&outcome.n>=2&&outcome.safe===outcome.n&&outcome.gain>(['balance','rest','recover'].includes(task)?-.1:.015);return effective&&d<.006&&e.reproductions>=2&&e.failures===0&&e.error<.01;})[0]?.e;}
   state(){return structuredClone({...this});}
   restore(s){if(!Array.isArray(s.entries)||s.entries.length>256)throw Error('運動アーカイブが不正');for(const k of Object.keys(this.state()))this[k]=structuredClone(s[k]);}
 }

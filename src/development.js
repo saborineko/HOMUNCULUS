@@ -62,7 +62,7 @@ export class Development extends Recovery {
     this.attach(d);this.memoryEnabled=this.options.archive;this.elapsed=0;this.invalid=false;
     this.segmentFeature=this.currentFeature.slice();this.segmentObjects=OBJECTS.map(n=>this.sensors.pos(d,n));this.applied=[];
     this.targetContext=this.target(d).context;this.initialContext=this.context(d);this.initialScore=this.score(d);this.activeSkillId=null;
-    const trusted=this.options.archive&&this.options.fast?this.archive.trusted(this.currentFeature):null;
+    const trusted=this.options.archive&&this.options.fast?this.archive.trusted(this.currentFeature,this.task):null;
     if(trusted&&this.predictionError<.06&&this.sense(d).speed<2&&this.task!=='recover'){
       const learned=this.options.neural&&this.policy.samples>=24&&this.policyError<.0025&&mse(this.policy.predict(this.policyInput()),trusted.samples[0].map(v=>v/2.5))<.001;
       this.plan=this.samplePlan(trusted.samples,learned?'neural':'skill',trusted.id);this.plan.direct=true;this.activeSkillId=trusted.id;trusted.uses++;

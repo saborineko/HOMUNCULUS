@@ -10,6 +10,7 @@ test('persistent networks learn actual mapping and retain predictions',()=>{
 test('archive confidence needs repeated live outcomes and separates body states',()=>{
   const a=new MotorArchive(),from=Array(20).fill(0),to=from.slice(),samples=Array.from({length:6},()=>Array(27).fill(.1));
   const data={from,to,samples,task:'hand',safe:true,gain:.03,source:'teacher'};a.observe(data);assert.equal(a.trusted(from),undefined);a.observe(data);assert.ok(a.trusted(from));const fallen=from.slice();fallen[0]=1;assert.equal(a.trusted(fallen),undefined);
+  assert.equal(a.trusted(from,'balance'),undefined);assert.ok(a.trusted(from,'hand'));a.observe({...data,task:'push',gain:0});a.observe({...data,task:'push',gain:0});assert.equal(a.trusted(from,'push'),undefined);
 });
 test('MuJoCo teacher experience makes a cheap sensorimotor replay path available',()=>{
   const w=create({pose:'standing'});try{
