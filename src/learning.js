@@ -48,9 +48,10 @@ export class MotorArchive {
 
 export const ACTIVITIES={recover:'身体を起こす',balance:'姿勢を保つ',wander:'移動を試す',foot:'足で触れる',hand:'手で触れる',push:'手足で物を動かす',grasp:'指で挟む',lift:'持ち上げる',explore:'別の運動を試す',rest:'休む'};
 export class Interests {
-  constructor(seed=811){this.rng=new RNG(seed);this.stats=Object.fromEntries(Object.keys(ACTIVITIES).map(k=>[k,{visits:0,progress:0,error:0,oldError:0,failures:0,cooldown:0}]));this.history=[];this.energy=1;this.fatigue=0;this.visited={};this.selections=0;}
-  update(task,gain,error,effort,dt){
+  constructor(seed=811){this.rng=new RNG(seed);this.stats=Object.fromEntries(Object.keys(ACTIVITIES).map(k=>[k,{visits:0,progress:0,error:0,oldError:0,novelty:1,failures:0,cooldown:0}]));this.history=[];this.energy=1;this.fatigue=0;this.visited={};this.selections=0;}
+  update(task,gain,error,effort,dt,novelty=1){
     const s=this.stats[task];s.visits++;s.progress=.9*s.progress+.1*Math.abs(clamp(gain,-1,1));s.oldError=s.visits===1?error:.99*s.oldError+.01*error;s.error=s.visits===1?error:.8*s.error+.2*error;
+    s.novelty=.9*s.novelty+.1*novelty;
     this.fatigue=clamp(this.fatigue+dt*(effort*.025-(task==='rest'?.07:.008)),0,1);this.energy=clamp(this.energy+dt*(task==='rest'?.06:-.006-effort*.008),0,1);
   }
   novelty(features){const key=features.slice(0,8).map(v=>Math.round(v*5)).join(',');const n=this.visited[key]||0;this.visited[key]=n+1;if(Object.keys(this.visited).length>512)delete this.visited[Object.keys(this.visited)[0]];return 1/Math.sqrt(1+n);}
@@ -60,7 +61,7 @@ export class Interests {
     if(this.energy<.2)return {task:'rest',reason:'設計したエネルギー指標が低下',candidates:[]};
     const ranked=candidates.map(task=>{
       const s=this.stats[task],progress=clamp((s.oldError-s.error)/Math.max(.0001,s.oldError),0,1);
-      let score=1/Math.sqrt(1+s.visits*.08)+progress*2+s.progress*.7+Math.min(.3,s.error)*.15+this.rng.next()*.2;
+      let score=1/Math.sqrt(1+s.visits*.08)+progress*2+s.progress*.7+s.novelty*.4+Math.min(.3,s.error)*.15+this.rng.next()*.2;
       if(task==='recover')score+=standing?-.8:seated?.1:.8;
       if(task==='rest')score+=this.fatigue*1.5-(this.energy>.7?.7:0);
       if(s.cooldown>time)score-=2;if(task===current)score-=.3;if(stalled&&task===current)score-=3;

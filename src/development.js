@@ -118,7 +118,7 @@ export class Development extends Recovery {
       this.pendingComposition=source==='composition'&&continuation?{from:this.segmentFeature.slice(),samples:structuredClone(this.applied),task:this.task,nextId:continuation}:null;
     }
     this.novelty=this.interests.novelty(next);
-    if(this.options.learning){this.interests.update(this.task,gain,this.predictionError,effort,executedDuration);if(this.options.archive){const e=this.archive.observe({from:this.segmentFeature,to:next,samples:this.applied,task:this.task,safe:safe&&!this.invalid,gain,source,anchor,predecessor:this.predecessor});if(e)this.predecessor=e.id;}}
+    if(this.options.learning){this.interests.update(this.task,gain,this.predictionError,effort,executedDuration,this.novelty);if(this.options.archive){const e=this.archive.observe({from:this.segmentFeature,to:next,samples:this.applied,task:this.task,safe:safe&&!this.invalid,gain,source,anchor,predecessor:this.predecessor});if(e)this.predecessor=e.id;}}
     this.counts[source==='neural'?'neuralSegments':source==='skill'?'skillSegments':'teacherSegments']++;
     if(this.invalid&&anchor){anchor.failures++;this.previous=null;}
     const value=this.task==='recover'?1.5*o.p[2]+o.h[2]:this.score(d);this.episodeBest??=value;
