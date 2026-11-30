@@ -110,6 +110,7 @@ export class Development extends Recovery {
     const ended=super.advance(d,dt),executedDuration=this.execute;this.execute=normalDuration;
     if(!ended)return false;
     const gain=this.score(d)-this.initialScore,effort=this.applied.flat().reduce((s,v)=>s+v*v,0)/(this.applied.length*this.joints.length);
+    if(!safe)this.interests.stats[this.task].failures++;
     if(this.options.learning&&this.options.archive&&this.options.composition){
       const pending=this.pendingComposition,expected=pending?this.archive.entries.find(e=>e.id===pending.nextId):null;
       if(pending&&expected&&safe&&mse(this.applied.flat(),expected.samples.flat())<.003&&this.archive.distance(this.segmentFeature,expected.from)<.018){
@@ -124,7 +125,7 @@ export class Development extends Recovery {
     const value=this.task==='recover'?1.5*o.p[2]+o.h[2]:this.score(d);this.episodeBest??=value;
     if(value>this.episodeBest+.05){this.episodeBest=value;this.stagnation=0;}else this.stagnation+=this.execute;
     this.activityOutcomes.push({time:d.time,task:this.task,gain,error:this.predictionError,source,safe});if(this.activityOutcomes.length>160)this.activityOutcomes.shift();
-    const due=d.time>=this.nextDecision||this.stagnation>=6;
+    const due=d.time>=this.nextDecision||this.stagnation>=6||!safe;
     // Keep an improving recovery long enough to measure standing; abandon stalled ones.
     if(interrupted||due&&!(this.task==='recover'&&this.stagnation<6&&this.standingSeconds>0&&this.standingSeconds<2))this.select(d,interrupted?'再現中の身体変化を検出・探索へ戻る':this.stagnation>=6?'実測の進展が止まったため再選択':'活動を評価して再選択');
     return true;
