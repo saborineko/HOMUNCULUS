@@ -17,7 +17,7 @@ export function create({pose='supine',seed=42,layout=0,options={},Controller=Dev
 export function segment(w,afterControl=null){
   const {model,data:d,controller:c}=w;if(!c.plan){c.begin(d);while(c.pending)c.searchOne();}
   d.ctrl.set(c.control(c.plan,0));
-  for(let i=0;i<60;i++){d.xfrc_applied.fill(0);mj.mj_step(model,d);if(i%10===9){const done=c.advance(d,.05);if(afterControl)afterControl(d,.05);if(!done)d.ctrl.set(c.control(c.plan,c.elapsed));}}
+  for(let i=0;i<Math.round(c.execute/.005);i++){d.xfrc_applied.fill(0);mj.mj_step(model,d);if(i%10===9){const done=c.advance(d,.05);if(afterControl)afterControl(d,.05);if(done)break;d.ctrl.set(c.control(c.plan,c.elapsed));}}
 }
 export function physics(w){const c=w.controller;mj.mj_getState(w.model,w.data,c.buffer,c.spec);return Array.from(c.buffer.GetView());}
 export function restorePhysics(w,s){mj.mj_setState(w.model,w.data,s,w.controller.spec);mj.mj_forward(w.model,w.data);w.controller.plan=null;w.controller.pending=null;w.controller.previous=null;w.controller.currentFeature=null;w.controller.sensors.intervene(w.data.time);w.controller.sensors.externalUntil=w.data.time;w.controller.body.intervene(w.data.time);w.controller.body.excludedUntil=w.data.time;}
