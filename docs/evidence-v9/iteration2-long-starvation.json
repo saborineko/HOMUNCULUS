@@ -1,0 +1,324 @@
+{
+  "source": {
+    "commit": "04eb47b1a0071a567924bc3593e7e13c8830eb9e",
+    "sha256": {
+      "model": "5cdf214ee1d0b2ea76f5e4df8d393722df77b7f27713af25555690bb3d1e0123",
+      "development": "a9587c5f52a4bea57350927fd0e5cdab0ee474c296479a1e988d161a0b36abed",
+      "body-experience": "f906cbd956562d78ccc3bcef5f8dfb3729ef58238a9eec4a4fd9e22f380885bf",
+      "learning": "a76937958b5277a45107564b5b420ee1503645884317e6f7d10b9effb09f8396",
+      "recovery": "e5cb6063b2071091ce3baa9511573c03981f5f41a47403ae4ee0fe52444804ba"
+    }
+  },
+  "protocol": {
+    "timestep": 0.005,
+    "control": 0.05,
+    "horizon": 1.2,
+    "candidates": 20,
+    "rounds": 2,
+    "matched": "same initial pose/seed/layout/physical duration and maximum teacher budget; saved rollouts are not reinvested",
+    "reset": "only between evaluation conditions; no live autonomous body resets"
+  },
+  "results": [
+    {
+      "mode": "full",
+      "index": 0,
+      "pose": "supine",
+      "seed": 42,
+      "layout": 0,
+      "physicalSeconds": 60,
+      "wallSeconds": 72.8675541,
+      "finite": true,
+      "recoveries": 1,
+      "standingAtEnd": false,
+      "bestStandingSeconds": 3.399999999999996,
+      "uprightSeconds": 5.09999999999999,
+      "rootDisplacement": 1.083681539170691,
+      "uprightTravel": 1.347433838326486,
+      "footPlacements": 1,
+      "alternations": 0,
+      "handContactSeconds": 0.15000000000000002,
+      "footContactSeconds": 0.2,
+      "objectTravel": [
+        0.1536534811255481,
+        0.44648662794450406,
+        1.1478615948543984
+      ],
+      "contactTravel": [
+        0.1012385087673102,
+        0.11498656499759052,
+        1.1219323180065772
+      ],
+      "footImpulses": [
+        1.4285469701021432,
+        0.7638075848773281,
+        0
+      ],
+      "handImpulses": [
+        0,
+        0,
+        0.3113101473976797
+      ],
+      "kickCandidates": 2,
+      "pushCandidates": 1,
+      "maxGripSeconds": 0,
+      "maxHoldSeconds": 0,
+      "maxLift": 0,
+      "archiveEntries": 48,
+      "confirmedPrefixes": 5,
+      "counts": {
+        "teacherSegments": 53,
+        "skillSegments": 41,
+        "neuralSegments": 106,
+        "neuralSteps": 636,
+        "compositionProposals": 51,
+        "transferProposals": 19,
+        "directFailures": 0,
+        "decisions": 9
+      },
+      "transfers": 112,
+      "compositions": 0,
+      "policySamples": 2400,
+      "policyError": 0.00022141988621519854,
+      "worldError": 0.016648384679487673,
+      "predictions": 2120,
+      "activities": [
+        {
+          "time": 7.999999999999852,
+          "from": "recover",
+          "to": "foot",
+          "reason": "活動を評価して再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        },
+        {
+          "time": 14.000000000000789,
+          "from": "foot",
+          "to": "hand",
+          "reason": "活動を評価して再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        },
+        {
+          "time": 20.300000000000246,
+          "from": "hand",
+          "to": "grasp",
+          "reason": "実測の進展が止まったため再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        },
+        {
+          "time": 28.099999999998694,
+          "from": "grasp",
+          "to": "lift",
+          "reason": "実測の進展が止まったため再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        },
+        {
+          "time": 34.09999999999899,
+          "from": "lift",
+          "to": "rest",
+          "reason": "活動を評価して再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        },
+        {
+          "time": 37.10000000000053,
+          "from": "rest",
+          "to": "grasp",
+          "reason": "活動を評価して再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        },
+        {
+          "time": 43.1000000000036,
+          "from": "grasp",
+          "to": "balance",
+          "reason": "活動を評価して再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        },
+        {
+          "time": 49.100000000006666,
+          "from": "balance",
+          "to": "push",
+          "reason": "活動を評価して再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        },
+        {
+          "time": 55.100000000009736,
+          "from": "push",
+          "to": "explore",
+          "reason": "活動を評価して再選択 / 経験回数・予測誤差の減少・活動の変化・身体状態から選択"
+        }
+      ],
+      "log": [
+        {
+          "time": 3.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.598,
+          "head": 0.105,
+          "predictions": 400,
+          "direct": 0
+        },
+        {
+          "time": 6.5,
+          "task": "recover",
+          "mode": "teacher",
+          "pelvis": 0.908,
+          "head": 1.453,
+          "predictions": 800,
+          "direct": 0
+        },
+        {
+          "time": 9.5,
+          "task": "foot",
+          "mode": "teacher",
+          "pelvis": 0.887,
+          "head": 1.4,
+          "predictions": 1080,
+          "direct": 3
+        },
+        {
+          "time": 12.5,
+          "task": "foot",
+          "mode": "teacher",
+          "pelvis": 0.287,
+          "head": 0.656,
+          "predictions": 1480,
+          "direct": 3
+        },
+        {
+          "time": 15.5,
+          "task": "hand",
+          "mode": "skill",
+          "pelvis": 0.295,
+          "head": 0.647,
+          "predictions": 1600,
+          "direct": 10
+        },
+        {
+          "time": 18.5,
+          "task": "hand",
+          "mode": "neural",
+          "pelvis": 0.296,
+          "head": 0.611,
+          "predictions": 1600,
+          "direct": 20
+        },
+        {
+          "time": 21.5,
+          "task": "grasp",
+          "mode": "teacher",
+          "pelvis": 0.128,
+          "head": 0.616,
+          "predictions": 1840,
+          "direct": 24
+        },
+        {
+          "time": 24.5,
+          "task": "grasp",
+          "mode": "skill",
+          "pelvis": 0.126,
+          "head": 0.681,
+          "predictions": 1960,
+          "direct": 31
+        },
+        {
+          "time": 27.5,
+          "task": "grasp",
+          "mode": "neural",
+          "pelvis": 0.127,
+          "head": 0.652,
+          "predictions": 1960,
+          "direct": 41
+        },
+        {
+          "time": 30.5,
+          "task": "lift",
+          "mode": "neural",
+          "pelvis": 0.126,
+          "head": 0.661,
+          "predictions": 2120,
+          "direct": 47
+        },
+        {
+          "time": 33.5,
+          "task": "lift",
+          "mode": "neural",
+          "pelvis": 0.126,
+          "head": 0.666,
+          "predictions": 2120,
+          "direct": 57
+        },
+        {
+          "time": 36.5,
+          "task": "rest",
+          "mode": "neural",
+          "pelvis": 0.126,
+          "head": 0.668,
+          "predictions": 2120,
+          "direct": 67
+        },
+        {
+          "time": 39.5,
+          "task": "grasp",
+          "mode": "neural",
+          "pelvis": 0.126,
+          "head": 0.668,
+          "predictions": 2120,
+          "direct": 77
+        },
+        {
+          "time": 42.5,
+          "task": "grasp",
+          "mode": "neural",
+          "pelvis": 0.126,
+          "head": 0.669,
+          "predictions": 2120,
+          "direct": 87
+        },
+        {
+          "time": 45.5,
+          "task": "balance",
+          "mode": "neural",
+          "pelvis": 0.126,
+          "head": 0.67,
+          "predictions": 2120,
+          "direct": 97
+        },
+        {
+          "time": 48.5,
+          "task": "balance",
+          "mode": "neural",
+          "pelvis": 0.126,
+          "head": 0.67,
+          "predictions": 2120,
+          "direct": 107
+        },
+        {
+          "time": 51.5,
+          "task": "push",
+          "mode": "skill",
+          "pelvis": 0.126,
+          "head": 0.671,
+          "predictions": 2120,
+          "direct": 117
+        },
+        {
+          "time": 54.5,
+          "task": "push",
+          "mode": "neural",
+          "pelvis": 0.126,
+          "head": 0.67,
+          "predictions": 2120,
+          "direct": 127
+        },
+        {
+          "time": 57.5,
+          "task": "explore",
+          "mode": "neural",
+          "pelvis": 0.126,
+          "head": 0.671,
+          "predictions": 2120,
+          "direct": 137
+        },
+        {
+          "time": 60.5,
+          "task": "explore",
+          "mode": "neural",
+          "pelvis": 0.126,
+          "head": 0.673,
+          "predictions": 2120,
+          "direct": 147
+        }
+      ]
+    }
+  ]
+}

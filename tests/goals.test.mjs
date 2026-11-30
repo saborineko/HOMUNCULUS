@@ -32,4 +32,22 @@ test('motor memory separates goals and ball direction; automatic progress can be
     const s=c.state(),copy=new Goals(mj,model,joints);try{copy.restore(s);assert.deepEqual(copy.state(),s);}finally{copy.dispose();}
   }finally{c.dispose();d.delete();}
 });
+test('cross-goal reuse proposes only executed movement and can be disabled',()=>{
+  const {d,c}=fixture();try{
+    c.task='approach';c.begin(d);
+    const base=structuredClone(c.candidates[0]),i=0,lim=c.limits[i];
+    const delta=base.start[i]<(lim[0]+lim[1])/2?.025:-.025;
+    const executed=Array.from({length:6},(_,k)=>base.start.map((v,j)=>j===i?v+delta*k/5:v));
+    c.memory=[{task:'recover',context:c.context(d),gain:99,executedDuration:.3,executed,
+      knots:Array.from({length:3},()=>c.limits.map(x=>x[1]))}];
+    c.reuses=0;c.begin(d);
+    assert.equal(c.reuses,1);
+    const candidate=c.candidates[2];
+    assert.ok(Math.abs(c.control(candidate,.25)[i]-(base.start[i]+delta))<1e-9);
+    assert.deepEqual(candidate.knots.slice(1),base.knots.slice(1));
+    assert.equal(c.candidates.length,c.population);
+    c.memoryEnabled=false;c.reuses=0;c.begin(d);
+    assert.equal(c.reuses,0);assert.equal(c.candidates.length,c.population);
+  }finally{c.dispose();d.delete();}
+});
 test.after(()=>model.delete());

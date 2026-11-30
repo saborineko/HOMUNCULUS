@@ -1,10 +1,11 @@
 import loadMujoco from '../vendor/mujoco/mujoco.js';
 import * as THREE from 'three';
 import {OrbitControls} from '../vendor/three/OrbitControls.js';
-import {XML,MODEL_ID,joints} from './model.js?v=8';
+import {XML,MODEL_ID,joints} from './model.js?v=9';
 import {clamp} from './controller.js';
-import {Goals,GOALS} from './goals.js?v=8';
-import {openStore,readStore,writeStore,readV7} from './storage.js?v=8';
+import {Development,ACTIVITIES} from './development.js?v=9';
+import {validateState} from './state-validation.js?v=9';
+import {openStore,readStore,writeStore,readV7,readV8} from './storage.js?v=9';
 
 const $=id=>document.getElementById(id);
 let mj,model,data,buffer,stateSpec,db,renderer,scene,camera,orbit,targetRing,meshes=[],explorer,bodyIds={},jointIds=[],rest=[],limits=[],qadr=[],vadr=[];
@@ -46,14 +47,15 @@ function setupModel(){
 }
 function resetPhysics(pose='supine',retain=false){
   const previous=retain&&explorer?explorer.state():null;
-  const autoNext=explorer?.autoNext??true;
   if(explorer)explorer.dispose();
   mj.mj_resetData(model,data);data.qpos[2]=.2;
   const a=pose==='prone'?Math.PI/2:-Math.PI/2;data.qpos.set([Math.cos(a/2),0,Math.sin(a/2),0],3);data.ctrl.fill(0);
   mj.mj_forward(model,data);for(let i=0;i<100;i++)mj.mj_step(model,data);
-  explorer=new Goals(mj,model,joints);
-  explorer.autoNext=autoNext;$('autonext').checked=autoNext;
-  if(previous){explorer.memory=previous.memory;explorer.trials=previous.trials;explorer.reuses=previous.reuses;explorer.recoveries=previous.recoveries;explorer.bestStandingSeconds=previous.bestStandingSeconds;explorer.rng.s=previous.rng;}
+  explorer=new Development(mj,model,joints);
+  if(previous){
+    explorer.memory=previous.memory;explorer.trials=previous.trials;explorer.reuses=previous.reuses;explorer.recoveries=previous.recoveries;explorer.bestStandingSeconds=previous.bestStandingSeconds;explorer.rng.s=previous.rng;
+    if(previous.development===1){for(const k of ['archive','interests','policy','world'])explorer[k].restore(previous[k]);explorer.replay=previous.replay;explorer.counts=previous.counts;explorer.lifetimeSeconds=previous.lifetimeSeconds;explorer.composites=previous.composites;explorer.events=previous.events;explorer.sensors.metrics=previous.sensors.metrics;}
+  }
   controlTick=0;steps=100;acc=0;obs=observe();output=Array.from(data.ctrl);explorer.begin(data);
 }
 function step(){
@@ -68,28 +70,20 @@ function step(){
 }
 function snapshot(){
   mj.mj_getState(model,data,buffer,stateSpec);
-  return {version:8,model:MODEL_ID,engine:mj.mj_versionString(),savedAt:Date.now(),physics:Array.from(buffer.GetView()),explorer:explorer.state(),controlTick,steps};
+  return {version:9,model:MODEL_ID,engine:mj.mj_versionString(),savedAt:Date.now(),physics:Array.from(buffer.GetView()),explorer:explorer.state(),controlTick,steps};
 }
 function validate(s){
-  const finiteArray=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(Number.isFinite);
-  const e=s?.explorer;
-  if(s?.version!==8||s.model!==MODEL_ID||s.engine!==mj.mj_versionString()||!finiteArray(s.physics,buffer.GetView().length)||!e||!Array.isArray(e.memory)||e.memory.length>128||!Number.isInteger(e.rng)||!Number.isInteger(s.steps)||s.steps<0||!Number.isInteger(s.controlTick)||s.controlTick>9||s.controlTick<0)throw Error('この版で読めない保存です。以前の保存は各旧版で開いてください。');
-  const knots=k=>Array.isArray(k)&&k.length===3&&k.every(row=>finiteArray(row,joints.length)&&row.every((v,i)=>v>=limits[i][0]-.01&&v<=limits[i][1]+.01));
-  const plan=p=>p===null||p&&finiteArray(p.start,joints.length)&&knots(p.knots);
-  if(!plan(e.plan)||!plan(e.previous)||!finiteArray(e.initialContext,context().length)||!Array.isArray(e.records)||e.records.length>180||!e.records.every(r=>Number.isFinite(r.time)&&Number.isFinite(r.reward))||!['elapsed','initialScore','trials','reuses','predictions','standingSeconds','bestStandingSeconds','recoveries','peakPelvis','peakHead','lastReward'].every(k=>Number.isFinite(e[k]))||typeof e.hadFallen!=='boolean'||typeof e.invalid!=='boolean'||e.elapsed<0||e.elapsed>.301||!e.memory.every(m=>finiteArray(m.context,context().length)&&knots(m.knots)&&Number.isFinite(m.gain)&&m.executedDuration===.3&&Array.isArray(m.executed)&&m.executed.length===6&&m.executed.every(row=>finiteArray(row,joints.length))))throw Error('保存の運動記憶が不正です');
-  const optionalDistance=v=>v===null||Number.isFinite(v)&&v>=0;
-  if(!Object.hasOwn(GOALS,e.task)||typeof e.autoNext!=='boolean'||typeof e.contactAchieved!=='boolean'||typeof e.approachAchieved!=='boolean'||!['nearSeconds','fallenSeconds','footContactSeconds'].every(k=>Number.isFinite(e[k])&&e[k]>=0)||!optionalDistance(e.initialDistance)||!optionalDistance(e.closestDistance)||e.targetContext!==null&&!finiteArray(e.targetContext,2)||!Array.isArray(e.events)||e.events.length>60||!e.events.every(v=>Number.isFinite(v.time)&&Object.hasOwn(GOALS,v.from)&&Object.hasOwn(GOALS,v.to)&&typeof v.reason==='string'&&v.reason.length<200)||!e.memory.every(m=>Object.hasOwn(GOALS,m.task??'recover')&&(m.target==null||finiteArray(m.target,2))))throw Error('保存の目標状態が不正です');
+  validateState(s,{modelId:MODEL_ID,engine:mj.mj_versionString(),physicsSize:buffer.GetView().length,joints:joints.length});
 }
-function upgradeV7(s){
-  if(s?.version!==7)return s;
-  const defaults=new Goals(mj,model,joints);let goalState;
-  try{goalState=defaults.state();}finally{defaults.dispose();}
-  return {...s,version:8,explorer:{...goalState,...s.explorer,task:'recover',autoNext:true,nearSeconds:0,fallenSeconds:0,footContactSeconds:0,contactAchieved:false,approachAchieved:false,events:[],targetContext:null,initialDistance:null,closestDistance:null}};
+function upgradeLegacy(s){
+  if(![7,8].includes(s?.version))return s;
+  const task=({recover:'recover',approach:'wander',touch:'foot',complete:'balance'})[s.explorer?.task]||'recover';
+  return {...s,version:9,explorer:{...s.explorer,task,plan:null,previous:null,elapsed:0}};
 }
 function restore(s){
-  s=upgradeV7(s);
+  s=upgradeLegacy(s);
   validate(s);mj.mj_setState(model,data,s.physics,stateSpec);mj.mj_forward(model,data);
-  explorer.restore(s.explorer);controlTick=s.controlTick;steps=s.steps;$('autonext').checked=explorer.autoNext;
+  explorer.restore(s.explorer);controlTick=s.controlTick;steps=s.steps;explorer.attach(data);
   output=Array.from(data.ctrl);obs=observe();acc=0;
 }
 async function persist(){
@@ -125,7 +119,7 @@ function draw(){
     matrix.set(r[0],r[1],r[2],0,r[3],r[4],r[5],0,r[6],r[7],r[8],0,0,0,0,1);meshes[i].quaternion.setFromRotationMatrix(matrix);
     meshes[i].material.emissive.setHex(contacts.some(c=>c.g.includes(i))?0x302419:0);
   }
-  const ball=bodyPos('ball');targetRing.position.set(ball[0],ball[1],.004);
+  const target=bodyPos(['ball','block','small_block'][explorer.targetObject]);targetRing.position.set(target[0],target[1],.004);
   orbit.update();renderer.render(scene,camera);
 }
 function chart(id,values,color,min,max){
@@ -138,12 +132,15 @@ function ui(){
   const ground=explorer.groundSupport(data);$('phase').textContent=explorer.standingSeconds>0?'立位を計測中':obs.root[2]>.45?'身体を持ち上げ中':'床からの回復を探索';$('action').textContent=explorer.pending?`予測 ${explorer.round*explorer.population+explorer.index}/${explorer.population*explorer.rounds}`:explorer.mode;
   $('support').textContent=`外力補助 0% · 手の接地 ${ground.hands} / 足の接地 ${ground.feet}`;
   $('touch').textContent=`手と物体 ${obs.handContacts} / 足と物体 ${obs.footObjectContacts} · 接触箇所が琥珀色に点灯`;
-  $('learning').textContent=`実行 ${explorer.trials} · 記憶 ${explorer.memory.length}/128 · 記憶候補 ${explorer.reuses} · 予測 ${explorer.predictions} · 回復達成 ${explorer.recoveries}`;
+  $('learning').textContent=`経験区間 ${explorer.archive.entries.length}/256 · 再現確認 ${explorer.archive.entries.filter(e=>e.reproductions>=2&&e.failures===0).length} · 予測 ${explorer.predictions} · 予測省略 ${explorer.archive.direct}`;
   $('recovery').textContent=`実測の最高: 腰 ${explorer.peakPelvis.toFixed(2)} m / 頭 ${explorer.peakHead.toFixed(2)} m。回復達成＝転倒後に両足接地の立位を2秒維持。`;
-  $('goal').textContent=GOALS[explorer.task];
-  const t=explorer.target(data);$('target').textContent=`ボールまで ${t.distance.toFixed(2)} m · 足との隙間 ${t.gap.toFixed(2)} m · 実接触 ${explorer.footContactSeconds.toFixed(2)} s`;
-  $('goals').innerHTML=[['recover','立位を2秒維持',explorer.recoveries>0],['approach','ボールに近づく',explorer.approachAchieved],['touch','足で触れる',explorer.contactAchieved]].map(([key,label,done])=>`<li class="${explorer.task===key?'active':''}"><span>${done?'✓':'○'}</span>${label}${explorer.task===key?' ← 現在':''}</li>`).join('');
-  $('goalhistory').textContent=explorer.events.slice(-2).map(e=>`${e.time.toFixed(1)}s ${e.reason}`).join(' / ');
+  $('goal').textContent=ACTIVITIES[explorer.task];
+  const t=explorer.target(data);$('target').textContent=`対象: ${['ボール','ブロック','小ブロック'][explorer.targetObject]} · 身体から ${t.distance.toFixed(2)} m / 手から ${t.hand.toFixed(2)} m`;
+  const ranked=explorer.lastDecision?.candidates?.slice(0,3)||[];$('goals').innerHTML=ranked.map(v=>`<li class="${explorer.task===v.task?'active':''}">${ACTIVITIES[v.task]} · 経験 ${v.experience} / 関心 ${v.score.toFixed(2)}</li>`).join('')||'<li>身体の状態を観測している</li>';
+  $('goalhistory').textContent=explorer.events.slice(-2).map(e=>`${e.time.toFixed(1)}s ${ACTIVITIES[e.to]}：${e.reason}`).join(' / ');
+  $('energy').style.width=explorer.interests.energy*100+'%';$('fatigue').style.width=explorer.interests.fatigue*100+'%';
+  const m=explorer.sensors.metrics;$('effects').textContent=`手の接触 ${m.handContactSeconds.toFixed(2)} s / 足 ${m.footContactSeconds.toFixed(2)} s · 挟み ${m.maxGripSeconds.toFixed(2)} s / 浮かせて保持 ${m.maxHoldSeconds.toFixed(2)} s · 足の置き換え ${m.footPlacements} / 左右交替 ${m.alternations}`;
+  $('neural').textContent=`神経出力で実行 ${explorer.counts.neuralSegments} 区間 · 出力誤差 ${explorer.policyError.toFixed(4)} · 次状態の予測誤差 ${explorer.predictionError.toFixed(4)} · 生涯 ${explorer.lifetimeSeconds.toFixed(1)} s`;
   chart('motors',output.map((v,i)=>v-rest[i]),'#8fcebd',-1,1);chart('history',explorer.records.map(r=>r.reward),'#dcb277',0,6);
 }
 function fail(e){failed=true;paused=true;saveBlocked=true;$('fatal').hidden=false;$('fatal').textContent='起動・実行できません: '+e.message+'。v5 は上のリンクから引き続き利用できます。';$('engine').textContent='停止 / エラー';$('status').textContent=e.message;console.error(e);}
@@ -164,23 +161,22 @@ function intervene(kind){
     }
     if(!placed){data.qpos.set(oldQ,qa);data.qvel.set(oldV,va);mj.mj_forward(model,data);$('intervention').textContent='安全に置ける場所がありません。元の位置を保持しました。';return;}
   }
-  mj.mj_forward(model,data);obs=observe();explorer.plan=null;explorer.pending=null;explorer.previous=null;explorer.onIntervention(data,n==='ball');explorer.begin(data);
+  mj.mj_forward(model,data);obs=observe();explorer.plan=null;explorer.pending=null;explorer.previous=null;explorer.sensors.contacts=explorer.sensors.scan(data);explorer.onIntervention(data,n==='ball');explorer.begin(data);
   $('intervention').textContent='外部介入: '+n+' · 現在の試行は評価対象から除外';
 }
 async function boot(){
   mj=await loadMujoco({locateFile:path=>new URL('../vendor/mujoco/'+path,import.meta.url).href});setupModel();createScene();
-  try{db=await openStore();const saved=await readStore(db),legacy=saved?null:await readV7(),s=saved||legacy;if(s){restore(s);$('storage').textContent=`${legacy?'v7 の個体を引き継ぎ（元の保存は保持）':'前回の個体を復元'} · ${data.time.toFixed(1)} 秒`;}else $('storage').textContent='新しい v8 個体 · 旧版の保存は保持';}
+  try{db=await openStore();const saved=await readStore(db),legacy=saved?null:(await readV8()||await readV7()),s=saved||legacy;if(s){restore(s);$('storage').textContent=`${legacy?`v${legacy.version} の個体を引き継ぎ（元の保存は保持）`:'前回の個体を復元'} · ${data.time.toFixed(1)} 秒`;}else $('storage').textContent='新しい v9 個体 · 旧版の保存は保持';}
   catch(e){saveBlocked=true;$('storage').textContent='自動復元・保存を停止: '+e.message+'。書き出し可。保存を再開するには新規個体を選択。';}
   $('engine').textContent=`MuJoCo ${mj.mj_versionString()} · WASM / Three.js`;$('status').textContent=paused?'一時停止中':'実際の物理演算を実行中 · API利用・外部通信なし';
   document.querySelectorAll('button').forEach(b=>b.disabled=false);$('pause').textContent=paused?'再開':'一時停止';
   $('pause').onclick=()=>{paused=!paused;acc=0;$('pause').textContent=paused?'再開':'一時停止';$('status').textContent=paused?'一時停止中':'物理演算を実行中';if(paused)void persist();};
   $('save').onclick=()=>void persist();
-  $('reset').onclick=async()=>{if(!confirm('v8 の現在の個体を新規個体に置き換えます。先に書き出すと残せます。旧版の保存は保持します。'))return;resetPhysics();saveBlocked=false;await persist();};
-  $('autonext').onchange=()=>{explorer.autoNext=$('autonext').checked;if(!explorer.autoNext)explorer.setTask('recover',data,'自動進行を手動で停止');explorer.plan=null;explorer.pending=null;explorer.previous=null;void persist();};
+  $('reset').onclick=async()=>{if(!confirm('v9 の現在の個体を新規個体に置き換えます。先に書き出すと残せます。旧版の保存は保持します。'))return;resetPhysics();saveBlocked=false;await persist();};
   $('retry').onclick=()=>{resetPhysics($('pose').value,true);$('status').textContent='手動で寝姿勢へ戻しました。運動記憶は保持。';void persist();};
-  $('export').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(snapshot())],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='homunculus08-state.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+  $('export').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(snapshot())],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='homunculus09-state.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
   $('import').onclick=()=>$('file').click();
-  $('file').onchange=async()=>{try{const f=$('file').files[0];if(!f)return;if(f.size>5e6)throw Error('ファイルが大きすぎます');const s=upgradeV7(JSON.parse(await f.text()));validate(s);restore(s);saveBlocked=false;await persist();$('status').textContent='保存ファイルを復元しました';}catch(e){$('status').textContent='読込失敗: '+e.message;}$('file').value='';};
+  $('file').onchange=async()=>{try{const f=$('file').files[0];if(!f)return;if(f.size>8e6)throw Error('ファイルが大きすぎます');const s=upgradeLegacy(JSON.parse(await f.text()));validate(s);restore(s);saveBlocked=false;await persist();$('status').textContent='保存ファイルを復元しました';}catch(e){$('status').textContent='読込失敗: '+e.message;}$('file').value='';};
   $('tohand').onclick=()=>intervene('hand');$('tofeet').onclick=()=>intervene('feet');$('impulse').onclick=()=>intervene('impulse');$('objecthome').onclick=()=>intervene('home');
   $('overview').onclick=()=>{camera.position.set(6,-7,6);orbit.target.set(0,0,.7);orbit.update();};
   setInterval(()=>void persist(),5000);document.addEventListener('visibilitychange',()=>{acc=0;last=0;if(document.hidden)void persist();});window.addEventListener('pagehide',()=>void persist());

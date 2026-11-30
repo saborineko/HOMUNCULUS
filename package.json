@@ -1,9 +1,9 @@
 {
   "name": "homunculus",
-  "version": "8.0.0",
+  "version": "9.0.0",
   "description": "ブラウザで動く HOMUNCULUS シミュレーターの公開用リポジトリです。",
   "scripts": {
-    "test": "node --test tests/goals.test.mjs && playwright test",
+    "test": "node --test tests/goals.test.mjs tests/development.test.mjs && playwright test",
     "serve": "node tests/server.mjs"
   },
   "repository": {

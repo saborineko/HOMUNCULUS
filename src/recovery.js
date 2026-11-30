@@ -58,8 +58,15 @@ export class Recovery {
     let base={start,knots:Array.from({length:3},()=>pose.slice())};
     if(this.previous)base={start,knots:[this.control(this.previous,.7),this.control(this.previous,1.1),this.previous.knots[2].slice()]};
     this.best=null;this.round=0;this.index=0;this.candidates=[base,{start,knots:Array.from({length:3},()=>pose.slice())}];
-    const near=this.memory.filter(m=>this.memoryEligible(m)).map(m=>({m,d:this.distance(m.context,this.initialContext)})).filter(v=>v.d<.12).sort((a,b)=>(b.m.gain-b.d)-(a.m.gain-a.d)).slice(0,3);
-    for(const {m} of near){this.candidates.push({start,knots:structuredClone(m.knots)});this.reuses++;}
+    if(this.memoryEnabled!==false){
+      const near=this.memory.filter(m=>this.memoryEligible(m)).map(m=>({m,d:this.distance(m.context,this.initialContext)})).filter(v=>v.d<.12).sort((a,b)=>(b.m.gain-b.d)-(a.m.gain-a.d)).slice(0,3);
+      for(const {m} of near){this.candidates.push({start,knots:structuredClone(m.knots)});this.reuses++;}
+      // Transfer only the physically executed prefix. Cross-task rewards are not comparable;
+      // select by bodily similarity and let the current task's rollout evaluate the proposal.
+      const transfer=this.memory.filter(m=>(m.task??'recover')!==(this.task??'recover')&&m.executedDuration===this.execute&&m.executed?.length===6)
+        .map(m=>({m,d:this.distance(m.context,this.initialContext)})).filter(v=>v.d<.08).sort((a,b)=>a.d-b.d).slice(0,2);
+      for(const {m} of transfer){this.candidates.push(this.transferPrefix(m,base));this.reuses++;}
+    }
     while(this.candidates.length<this.population)this.candidates.push(this.mutate(base,this.explorationScale??.38,this.candidates.length>this.population*.65));
     this.pending=true;this.mode='予測探索';
   }
@@ -95,7 +102,7 @@ export class Recovery {
     const reward=this.score(d),gain=reward-this.initialScore;
     if(!this.invalid){
       this.trials++;this.lastReward=reward;this.records.push({time:d.time,reward,predicted:this.predicted});if(this.records.length>180)this.records.shift();
-      if(gain>.015){this.memory.push({context:this.initialContext.slice(),knots:structuredClone(this.plan.knots),executed:[0,.05,.1,.15,.2,.25].map(t=>this.control(this.plan,t)),executedDuration:this.execute,gain,task:this.task??'recover',target:this.targetContext?.slice()??null});if(this.memory.length>128)this.memory.shift();}
+      if(gain>.015){this.memory.push({context:this.initialContext.slice(),knots:structuredClone(this.plan.knots),executed:this.executedPrefix(),executedDuration:this.execute,gain,task:this.task??'recover',target:this.targetContext?.slice()??null});if(this.memory.length>128)this.memory.shift();}
     }
     this.previous=structuredClone(this.plan);this.plan=null;return true;
   }
@@ -106,6 +113,15 @@ export class Recovery {
     try{for(let i=0;i<d.ncon;i++){const c=v.get(i);try{const g=Array.from(c.geom);if(g.includes(this.floor)){const other=this.model.geom_bodyid[g.find(x=>x!==this.floor)];for(const n of ['Lpalm','Rpalm','Lfoot','Rfoot'])if(other===this.ids[n])names.add(n);}}finally{c.delete();}}}finally{v.delete();}
     return {feet:['Lfoot','Rfoot'].filter(n=>names.has(n)).length,hands:['Lpalm','Rpalm'].filter(n=>names.has(n)).length};
   }
+  transferPrefix(m,base){
+    // The original controller linearly interpolated its first knot over 0.4s;
+    // stored samples cover 0..0.25s. Reconstruct a local displacement, not the
+    // unexecuted later knots. The rest of the plan stays the current-task base.
+    const knots=structuredClone(base.knots),first=m.executed[0],last=m.executed[5];
+    knots[0]=base.start.map((v,i)=>clamp(v+(last[i]-first[i])*(this.duration/3)/.25,...this.limits[i]));
+    return {start:base.start.slice(),knots};
+  }
   memoryEligible(m){return (m.task??'recover')===(this.task??'recover');}
+  executedPrefix(){return [0,.05,.1,.15,.2,.25].map(t=>this.control(this.plan,t));}
   dispose(){this.scratch.delete();this.buffer.delete();}
 }
