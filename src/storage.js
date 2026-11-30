@@ -1,4 +1,4 @@
-export const DB_NAME='HOMUNCULUS.v9.lifetime';
+export const DB_NAME='HOMUNCULUS.v10.body';
 export function openStore(){return new Promise((resolve,reject)=>{
   const r=indexedDB.open(DB_NAME,1);
   r.onupgradeneeded=()=>r.result.createObjectStore('states');
@@ -14,3 +14,5 @@ async function readNamed(name){
 }
 export const readV7=()=>readNamed('HOMUNCULUS.v7.recovery');
 export const readV8=()=>readNamed('HOMUNCULUS.v8.goals');
+
+export const readV9=()=>readNamed('HOMUNCULUS.v9.lifetime');

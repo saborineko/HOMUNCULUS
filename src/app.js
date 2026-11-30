@@ -1,11 +1,11 @@
 import loadMujoco from '../vendor/mujoco/mujoco.js';
 import * as THREE from 'three';
 import {OrbitControls} from '../vendor/three/OrbitControls.js';
-import {XML,MODEL_ID,joints} from './model.js?v=9';
+import {XML,MODEL_ID,joints} from './model.js?v=10';
 import {clamp} from './controller.js';
-import {Development,ACTIVITIES} from './development.js?v=9';
-import {validateState} from './state-validation.js?v=9';
-import {openStore,readStore,writeStore,readV7,readV8} from './storage.js?v=9';
+import {Development,ACTIVITIES} from './development.js?v=10';
+import {validateState} from './state-validation.js?v=10';
+import {openStore,readStore,writeStore,readV7,readV8,readV9} from './storage.js?v=10';
 
 const $=id=>document.getElementById(id);
 let mj,model,data,buffer,stateSpec,db,renderer,scene,camera,orbit,targetRing,meshes=[],explorer,bodyIds={},jointIds=[],rest=[],limits=[],qadr=[],vadr=[];
@@ -70,12 +70,13 @@ function step(){
 }
 function snapshot(){
   mj.mj_getState(model,data,buffer,stateSpec);
-  return {version:9,model:MODEL_ID,engine:mj.mj_versionString(),savedAt:Date.now(),physics:Array.from(buffer.GetView()),explorer:explorer.state(),controlTick,steps};
+  return {version:10,model:MODEL_ID,engine:mj.mj_versionString(),savedAt:Date.now(),physics:Array.from(buffer.GetView()),explorer:explorer.state(),controlTick,steps};
 }
 function validate(s){
   validateState(s,{modelId:MODEL_ID,engine:mj.mj_versionString(),physicsSize:buffer.GetView().length,joints:joints.length});
 }
 function upgradeLegacy(s){
+  if(s?.version===9)return {...s,version:10,explorer:{...s.explorer,plan:null,previous:null,elapsed:0,applied:[],segmentFeature:null,segmentObjects:null,pendingComposition:null,archive:{...s.explorer.archive,entries:s.explorer.archive.entries.map(e=>({...e,reproductions:0,failures:0}))}}};
   if(![7,8].includes(s?.version))return s;
   const task=({recover:'recover',approach:'wander',touch:'foot',complete:'balance'})[s.explorer?.task]||'recover';
   return {...s,version:9,explorer:{...s.explorer,task,plan:null,previous:null,elapsed:0}};
@@ -166,15 +167,15 @@ function intervene(kind){
 }
 async function boot(){
   mj=await loadMujoco({locateFile:path=>new URL('../vendor/mujoco/'+path,import.meta.url).href});setupModel();createScene();
-  try{db=await openStore();const saved=await readStore(db),legacy=saved?null:(await readV8()||await readV7()),s=saved||legacy;if(s){restore(s);$('storage').textContent=`${legacy?`v${legacy.version} の個体を引き継ぎ（元の保存は保持）`:'前回の個体を復元'} · ${data.time.toFixed(1)} 秒`;}else $('storage').textContent='新しい v9 個体 · 旧版の保存は保持';}
+  try{db=await openStore();const saved=await readStore(db),legacy=saved?null:(await readV9()||await readV8()||await readV7()),s=saved||legacy;if(s){restore(s);$('storage').textContent=`${legacy?`v${legacy.version} の個体を引き継ぎ（元の保存は保持）`:'前回の個体を復元'} · ${data.time.toFixed(1)} 秒`;}else $('storage').textContent='新しい v10 個体 · 旧版の保存は保持';}
   catch(e){saveBlocked=true;$('storage').textContent='自動復元・保存を停止: '+e.message+'。書き出し可。保存を再開するには新規個体を選択。';}
   $('engine').textContent=`MuJoCo ${mj.mj_versionString()} · WASM / Three.js`;$('status').textContent=paused?'一時停止中':'実際の物理演算を実行中 · API利用・外部通信なし';
   document.querySelectorAll('button').forEach(b=>b.disabled=false);$('pause').textContent=paused?'再開':'一時停止';
   $('pause').onclick=()=>{paused=!paused;acc=0;$('pause').textContent=paused?'再開':'一時停止';$('status').textContent=paused?'一時停止中':'物理演算を実行中';if(paused)void persist();};
   $('save').onclick=()=>void persist();
-  $('reset').onclick=async()=>{if(!confirm('v9 の現在の個体を新規個体に置き換えます。先に書き出すと残せます。旧版の保存は保持します。'))return;resetPhysics();saveBlocked=false;await persist();};
+  $('reset').onclick=async()=>{if(!confirm('v10 の現在の個体を新規個体に置き換えます。先に書き出すと残せます。旧版の保存は保持します。'))return;resetPhysics();saveBlocked=false;await persist();};
   $('retry').onclick=()=>{resetPhysics($('pose').value,true);$('status').textContent='手動で寝姿勢へ戻しました。運動記憶は保持。';void persist();};
-  $('export').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(snapshot())],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='homunculus09-state.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+  $('export').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(snapshot())],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='homunculus10-state.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
   $('import').onclick=()=>$('file').click();
   $('file').onchange=async()=>{try{const f=$('file').files[0];if(!f)return;if(f.size>8e6)throw Error('ファイルが大きすぎます');const s=upgradeLegacy(JSON.parse(await f.text()));validate(s);restore(s);saveBlocked=false;await persist();$('status').textContent='保存ファイルを復元しました';}catch(e){$('status').textContent='読込失敗: '+e.message;}$('file').value='';};
   $('tohand').onclick=()=>intervene('hand');$('tofeet').onclick=()=>intervene('feet');$('impulse').onclick=()=>intervene('impulse');$('objecthome').onclick=()=>intervene('home');

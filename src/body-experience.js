@@ -41,6 +41,9 @@ export class BodyExperience {
   }
   observe(d,dt){
     const r=this.recovery.sense(d),contacts=this.scan(d),objects=OBJECTS.map(n=>this.pos(d,n)),palms=['Lpalm','Rpalm'].map(n=>this.pos(d,n)),feet=['Lfoot','Rfoot'].map(n=>this.pos(d,n)),m=this.metrics;
+    // External changes cannot certify contact, grasp, hold, gait or learning.
+    // Keep fresh sensors for control, but start measurement history after quarantine.
+    if(d.time<this.externalUntil){this.contacts=contacts;this.last=null;this.groundFeet=[false,false];this.lifted=[false,false];this.touchXY=[null,null];this.lastFoot=null;this.gripTimes=[0,0,0];this.holdTimes=[0,0,0];this.gripSeconds=0;this.holdSeconds=0;return this.features(d);}
     const upright=r.p[2]>.65&&r.h[2]>1.1&&r.u>.65&&contacts.floorFeet>0;
     m.seconds+=dt;if(upright)m.standingSeconds+=dt;
     if(this.last){

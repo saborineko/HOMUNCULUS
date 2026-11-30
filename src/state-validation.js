@@ -1,9 +1,9 @@
-import {ACTIVITIES} from './learning.js?v=9';
+import {ACTIVITIES} from './learning.js?v=10';
 // Validate fully before applying a file to the live physical or learning state.
 export function validateState(s,{modelId,engine,physicsSize,joints,featureSize=100,contextSize=37}){
   const arr=(v,n,bound=100)=>Array.isArray(v)&&v.length===n&&v.every(x=>Number.isFinite(x)&&Math.abs(x)<=bound);
   const num=v=>Number.isFinite(v),count=v=>Number.isInteger(v)&&v>=0;
-  if(s?.version!==9||s.model!==modelId||s.engine!==engine||!arr(s.physics,physicsSize,1e8)||!count(s.controlTick)||s.controlTick>9||!count(s.steps))throw Error('物理状態の保存が不正です');
+  if(s?.version!==10||s.model!==modelId||s.engine!==engine||!arr(s.physics,physicsSize,1e8)||!count(s.controlTick)||s.controlTick>9||!count(s.steps))throw Error('物理状態の保存が不正です');
   const e=s.explorer,n=joints,controls=v=>arr(v,n,3),samples=v=>Array.isArray(v)&&[6,12].includes(v.length)&&v.every(controls);
   if(!e||!Object.hasOwn(ACTIVITIES,e.task)||!Array.isArray(e.memory)||e.memory.length>128||!Array.isArray(e.records)||e.records.length>180||!count(e.rng)||e.rng>4294967295||!num(e.elapsed)||e.elapsed<0||e.elapsed>.301)throw Error('運動探索の保存が不正です');
   const plan=p=>p===null||p&&controls(p.start)&&Array.isArray(p.knots)&&p.knots.length===3&&p.knots.every(controls)&&(p.samples===undefined||samples(p.samples));
