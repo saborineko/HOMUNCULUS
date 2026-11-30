@@ -102,7 +102,7 @@ export class Recovery {
     const reward=this.score(d),gain=reward-this.initialScore;
     if(!this.invalid){
       this.trials++;this.lastReward=reward;this.records.push({time:d.time,reward,predicted:this.predicted});if(this.records.length>180)this.records.shift();
-      if(gain>.015){this.memory.push({context:this.initialContext.slice(),knots:structuredClone(this.plan.knots),executed:[0,.05,.1,.15,.2,.25].map(t=>this.control(this.plan,t)),executedDuration:this.execute,gain,task:this.task??'recover',target:this.targetContext?.slice()??null});if(this.memory.length>128)this.memory.shift();}
+      if(gain>.015){this.memory.push({context:this.initialContext.slice(),knots:structuredClone(this.plan.knots),executed:this.executedPrefix(),executedDuration:this.execute,gain,task:this.task??'recover',target:this.targetContext?.slice()??null});if(this.memory.length>128)this.memory.shift();}
     }
     this.previous=structuredClone(this.plan);this.plan=null;return true;
   }
@@ -122,5 +122,6 @@ export class Recovery {
     return {start:base.start.slice(),knots};
   }
   memoryEligible(m){return (m.task??'recover')===(this.task??'recover');}
+  executedPrefix(){return [0,.05,.1,.15,.2,.25].map(t=>this.control(this.plan,t));}
   dispose(){this.scratch.delete();this.buffer.delete();}
 }

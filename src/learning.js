@@ -17,7 +17,7 @@ export class MLP {
   train(x,target,rate=.012){
     const {h,y}=this.forward(x),delta=y.map((v,i)=>clamp(v-target[i],-1,1));
     const loss=y.reduce((s,v,i)=>s+(v-target[i])**2,0)/y.length;
-    const back=h.map((v,k)=>delta.reduce((s,d,j)=>s+d*this.w2[j*(this.hidden+1)+k],0)*(1-v*v)/this.output);
+    const back=h.map((v,k)=>clamp(delta.reduce((s,d,j)=>s+d*this.w2[j*(this.hidden+1)+k],0)*(1-v*v)/Math.sqrt(this.output),-.5,.5));
     for(let j=0;j<this.output;j++){for(let i=0;i<this.hidden;i++)this.w2[j*(this.hidden+1)+i]=clamp(this.w2[j*(this.hidden+1)+i]-rate*delta[j]*h[i],-3,3);this.w2[j*(this.hidden+1)+this.hidden]-=rate*delta[j];}
     for(let j=0;j<this.hidden;j++){for(let i=0;i<this.input;i++)this.w1[j*(this.input+1)+i]=clamp(this.w1[j*(this.input+1)+i]-rate*back[j]*x[i],-3,3);this.w1[j*(this.input+1)+this.input]-=rate*back[j];}
     this.samples++;this.initialLoss??=loss;this.loss=this.samples===1?loss:.97*this.loss+.03*loss;return loss;
@@ -28,11 +28,11 @@ export class MLP {
 
 export class MotorArchive {
   constructor(){this.entries=[];this.nextId=1;this.direct=0;this.failures=0;this.transfers=0;this.compositions=0;}
-  distance(a,b){return a.reduce((s,v,i)=>s+(v-b[i])**2,0)/a.length;}
+  distance(a,b){const n=Math.min(4,a.length),body=a.slice(0,n).reduce((s,v,i)=>s+(v-b[i])**2,0)/n,rest=a.slice(n).reduce((s,v,i)=>s+(v-b[i+n])**2,0)/Math.max(1,a.length-n);return .6*body+.4*rest;}
   near(from){return this.entries.map(e=>({e,d:this.distance(e.from,from)})).filter(v=>v.d<.018).sort((a,b)=>a.d-b.d);}
   observe({from,to,samples,task,safe,gain,source,anchor,predecessor}){
     if(samples.length!==6)return null;
-    const nearest=this.near(from).find(({e})=>this.distance(e.samples.flat(),samples.flat())<.003);
+    const flat=samples.flat(),nearest=this.near(from).find(({e})=>e.samples.flat().reduce((s,v,i)=>s+(v-flat[i])**2,0)/flat.length<.003);
     let entry=nearest?.e;
     if(!entry){entry={id:this.nextId++,from:from.slice(),to:to.slice(),samples:structuredClone(samples),task,observations:0,reproductions:0,failures:0,error:0,gain:0,uses:0,predecessor:predecessor??null};this.entries.push(entry);if(this.entries.length>256){const index=this.entries.findIndex(e=>e.reproductions<2);this.entries.splice(index<0?0:index,1);}}
     const error=this.distance(entry.to,to);entry.observations++;entry.error=.8*entry.error+.2*error;entry.gain=.8*entry.gain+.2*gain;
@@ -50,7 +50,7 @@ export const ACTIVITIES={recover:'身体を起こす',balance:'姿勢を保つ',
 export class Interests {
   constructor(seed=811){this.rng=new RNG(seed);this.stats=Object.fromEntries(Object.keys(ACTIVITIES).map(k=>[k,{visits:0,progress:0,error:0,oldError:0,failures:0,cooldown:0}]));this.history=[];this.energy=1;this.fatigue=0;this.visited={};this.selections=0;}
   update(task,gain,error,effort,dt){
-    const s=this.stats[task];s.visits++;s.progress=.9*s.progress+.1*Math.abs(clamp(gain,-1,1));s.oldError=.99*s.oldError+.01*error;s.error=.8*s.error+.2*error;
+    const s=this.stats[task];s.visits++;s.progress=.9*s.progress+.1*Math.abs(clamp(gain,-1,1));s.oldError=s.visits===1?error:.99*s.oldError+.01*error;s.error=s.visits===1?error:.8*s.error+.2*error;
     this.fatigue=clamp(this.fatigue+dt*(effort*.025-(task==='rest'?.07:.008)),0,1);this.energy=clamp(this.energy+dt*(task==='rest'?.06:-.006-effort*.008),0,1);
   }
   novelty(features){const key=features.slice(0,8).map(v=>Math.round(v*5)).join(',');const n=this.visited[key]||0;this.visited[key]=n+1;if(Object.keys(this.visited).length>512)delete this.visited[Object.keys(this.visited)[0]];return 1/Math.sqrt(1+n);}
@@ -59,7 +59,7 @@ export class Interests {
     if(unsafe&&!stalled)return {task:'recover',reason:'身体の不安定さを検出（設計した安全優先則）',candidates:[]};
     if(this.energy<.2)return {task:'rest',reason:'設計したエネルギー指標が低下',candidates:[]};
     const ranked=candidates.map(task=>{
-      const s=this.stats[task],progress=Math.max(0,s.oldError-s.error);
+      const s=this.stats[task],progress=clamp((s.oldError-s.error)/Math.max(.0001,s.oldError),0,1);
       let score=1/Math.sqrt(1+s.visits*.08)+progress*2+s.progress*.7+Math.min(.3,s.error)*.15+this.rng.next()*.2;
       if(task==='recover')score+=standing?-.8:seated?.1:.8;
       if(task==='rest')score+=this.fatigue*1.5-(this.energy>.7?.7:0);

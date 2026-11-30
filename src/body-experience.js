@@ -31,8 +31,8 @@ export class BodyExperience {
       }finally{c.delete();}
     }}finally{v.delete();}
     result.floorFeet=result.feet.filter(Boolean).length;
-    result.grip=result.objects.some(o=>Object.values(o.fingers).some(points=>points.some(a=>points.some(b=>a.name!==b.name&&a.direction.reduce((s,x,i)=>s+x*b.direction[i],0)<-.2*Math.hypot(...a.direction)*Math.hypot(...b.direction)))));
-    result.held=result.grip&&result.objects.some(o=>!o.floor&&Object.values(o.fingers).some(p=>p.length>=2));return result;
+    for(const o of result.objects){o.grip=Object.values(o.fingers).some(points=>points.some(a=>points.some(b=>a.name!==b.name&&a.direction.reduce((s,x,i)=>s+x*b.direction[i],0)<-.2*Math.hypot(...a.direction)*Math.hypot(...b.direction))));o.held=o.grip&&!o.floor;}
+    result.grip=result.objects.some(o=>o.grip);result.held=result.objects.some(o=>o.held);return result;
   }
   features(d){
     const p=this.pos(d,'pelvis'),relative=n=>this.pos(d,n).map((v,i)=>clamp((v-p[i])/2,-1,1));
@@ -63,9 +63,9 @@ export class BodyExperience {
         }
       }
       this.gripSeconds=contacts.grip?this.gripSeconds+dt:0;
-      const lifted=objects.some((p,k)=>p[2]-[.09,.075,.035][k]>.08&&contacts.objects[k].hand>0&&palms.some((palm,side)=>distance(p,palm)<.2&&distance(palm,this.last.palms[side])/dt<1));
+      const lifted=objects.some((p,k)=>p[2]-[.09,.075,.035][k]>.08&&contacts.objects[k].held&&palms.some((palm,side)=>distance(p,palm)<.2&&distance(p.map((v,i)=>v-this.last.objects[k][i]),palm.map((v,i)=>v-this.last.palms[side][i]))/dt<.3));
       this.holdSeconds=contacts.held&&lifted?this.holdSeconds+dt:0;
-      m.maxGripSeconds=Math.max(m.maxGripSeconds,this.gripSeconds);m.maxHoldSeconds=Math.max(m.maxHoldSeconds,this.holdSeconds);if(contacts.held&&lifted)m.maxLift=Math.max(m.maxLift,...objects.map((p,k)=>p[2]-[.09,.075,.035][k]));
+      m.maxGripSeconds=Math.max(m.maxGripSeconds,this.gripSeconds);m.maxHoldSeconds=Math.max(m.maxHoldSeconds,this.holdSeconds);if(contacts.held&&lifted)m.maxLift=objects.reduce((maximum,p,k)=>contacts.objects[k].held?Math.max(maximum,p[2]-[.09,.075,.035][k]):maximum,m.maxLift);
     }
     if(contacts.hand)m.handContactSeconds+=dt;if(contacts.foot)m.footContactSeconds+=dt;
     this.contacts=contacts;this.groundFeet=contacts.feet.slice();this.last={root:r.p,objects,palms};return this.features(d);
