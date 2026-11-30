@@ -1,0 +1,29 @@
+{
+  "name": "homunculus",
+  "version": "6.0.0",
+  "description": "ブラウザで動く HOMUNCULUS シミュレーターの公開用リポジトリです。",
+  "scripts": {
+    "test": "playwright test",
+    "serve": "node tests/server.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/saborineko/HOMUNCULUS.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "bugs": {
+    "url": "https://github.com/saborineko/HOMUNCULUS/issues"
+  },
+  "homepage": "https://github.com/saborineko/HOMUNCULUS#readme",
+  "dependencies": {
+    "@mujoco/mujoco": "4.0.1",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  },
+  "type": "module",
+  "private": true
+}
