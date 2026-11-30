@@ -9,6 +9,7 @@ const source={commit:execFileSync('git',['rev-parse','HEAD']).toString().trim(),
 const results=[];
 for(const mode of (process.env.MODES||'full,memory-off,v9').split(','))for(const index of (process.env.CASES||'0,1,2,3,6,7').split(',').map(Number)){
   const w=create({...cases[index],Controller:mode==='v9'?V9:Development,options:mode==='memory-off'?{archive:false}:{}}),c=w.controller;
+  if(mode==='h06')c.searchProbe={horizon:.6};if(mode==='h24')c.searchProbe={horizon:2.4};if(mode==='asymmetric')c.searchProbe={symmetry:.1};if(mode==='fingers')c.searchProbe={fingers:1};
   const diagnostic=mode==='v9'?new BodyDevelopment(c.mj,w.model,c):c.body;
   const start=c.sense(w.data).p.slice(),seconds=Number(process.env.SECONDS||12),series=[];let maxForce=0;
   for(let i=0;i<Math.ceil(seconds/.3);i++){
@@ -17,7 +18,7 @@ for(const mode of (process.env.MODES||'full,memory-off,v9').split(','))for(const
     if(i%10===9){const o=c.sense(w.data),s=diagnostic.current;const row={time:w.data.time,task:c.task,strategy:c.strategy??null,pelvis:o.p[2],head:o.h[2],standing:c.standingSeconds,bestStanding:c.bestStandingSeconds,arms:s?.arms,legs:s?.legs,clear:s?.clear,predictions:c.predictions};series.push(row);console.log(mode,index,JSON.stringify(row));}
   }
   const o=c.sense(w.data),m=c.sensors.metrics;
-  const r={mode,index,...cases[index],seconds,finite:Array.from(w.data.qpos).every(Number.isFinite),maxRootForce:maxForce,recoveries:c.recoveries,bestStanding:c.bestStandingSeconds,standing:o.standing,netTravel:Math.hypot(o.p[0]-start[0],o.p[1]-start[1]),alternations:m.alternations,objectMetrics:structuredClone(m),body:structuredClone(diagnostic.data),strategies:structuredClone(c.strategyEvents||[]),activityChanges:c.counts.decisions,events:structuredClone(c.events),predictions:c.predictions,counts:{...c.counts},reproductions:c.archive.entries.filter(e=>e.reproductions>=2&&!e.failures).length,series};
+  const r={mode,index,...cases[index],seconds,finite:Array.from(w.data.qpos).every(Number.isFinite),maxRootForce:maxForce,recoveries:c.recoveries,bestStanding:c.bestStandingSeconds,standing:o.standing,netTravel:Math.hypot(o.p[0]-start[0],o.p[1]-start[1]),alternations:m.alternations,objectMetrics:structuredClone(m),body:structuredClone(diagnostic.data),strategies:structuredClone(c.strategyEvents||[]),activityChanges:c.counts.decisions,events:structuredClone(c.events),predictions:c.predictions,predictionSteps:c.predictionSteps??c.predictions*240,counts:{...c.counts},reproductions:c.archive.entries.filter(e=>e.reproductions>=2&&!e.failures).length,series};
   results.push(r);fs.mkdirSync('work',{recursive:true});fs.writeFileSync(process.env.RESULT||'work/foundation-results.json',JSON.stringify({source,protocol:{seconds,physicsStep:.005,controlStep:.05,population:20,rounds:2,horizon:1.2,execution:.3,baselineMeasurement:'same read-only bodily diagnostics every .05s for all variants',resets:'between cases only; no autonomous resets',comparability:'same initial seed/pose/layout, physical duration and max search budget; RNG streams diverge after different proposals'},results},null,2));
   console.log('RESULT',mode,index,'recovery',r.recoveries,'stand',r.bestStanding,'quad',r.body.maxQuadruped,'crawl',r.body.crawlDistance,'strategy',c.strategy);
   if(mode==='v9')diagnostic.dispose();w.dispose();

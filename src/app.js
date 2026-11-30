@@ -141,6 +141,7 @@ function ui(){
   $('goalhistory').textContent=explorer.events.slice(-2).map(e=>`${e.time.toFixed(1)}s ${ACTIVITIES[e.to]}：${e.reason}`).join(' / ');
   $('energy').style.width=explorer.interests.energy*100+'%';$('fatigue').style.width=explorer.interests.fatigue*100+'%';
   const m=explorer.sensors.metrics;$('effects').textContent=`手の接触 ${m.handContactSeconds.toFixed(2)} s / 足 ${m.footContactSeconds.toFixed(2)} s · 挟み ${m.maxGripSeconds.toFixed(2)} s / 浮かせて保持 ${m.maxHoldSeconds.toFixed(2)} s · 足の置き換え ${m.footPlacements} / 左右交替 ${m.alternations}`;
+  const b=explorer.body.data;$('bodyeffects').textContent=`腕支持 ${b.armSupportSeconds.toFixed(1)} s / 四肢支持 ${b.quadrupedSeconds.toFixed(1)} s（最長 ${b.maxQuadruped.toFixed(1)} s） / 支持交替を伴う床上移動 ${b.crawlDistance.toFixed(2)} m / 片脚支持 ${b.singleSupportSeconds.toFixed(1)} s / 転倒 ${b.falls} 回`;$('bodystrategy').textContent=`試し方: ${['身体を持ち上げる','腕・脚の支持を探る','支持しながら床上で動く','向きを変えて頭を床から離す'][explorer.strategy%4]} · 予測幅 ${explorer.duration.toFixed(1)} s / 候補 ${explorer.population} · 名前は能力の達成を表しません` ;
   $('neural').textContent=`神経出力で実行 ${explorer.counts.neuralSegments} 区間 · 出力誤差 ${explorer.policyError.toFixed(4)} · 次状態の予測誤差 ${explorer.predictionError.toFixed(4)} · 生涯 ${explorer.lifetimeSeconds.toFixed(1)} s`;
   chart('motors',output.map((v,i)=>v-rest[i]),'#8fcebd',-1,1);chart('history',explorer.records.map(r=>r.reward),'#dcb277',0,6);
 }

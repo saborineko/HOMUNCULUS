@@ -45,7 +45,8 @@ export class Recovery {
     for(let k=0;k<3;k++)for(let i=0;i<this.joints.length;i++){
       const name=this.joints[i].name,lim=this.limits[i];
       let delta=this.rng.signed()*scale*(lim[1]-lim[0]);
-      if(/finger|thumb|neck|wrist/.test(name))delta*=.2;
+      if(/finger|thumb/.test(name))delta*=this.fingerScale??.2;
+      else if(/neck|wrist/.test(name))delta*=.2;
       if(name[0]==='R'&&this.rng.next()<(this.symmetry??.8)){const j=this.joints.findIndex(v=>v.name==='L'+name.slice(1));const sign=/roll|yaw/.test(name)?-1:1;knots[k][i]=clamp(knots[k][j]*sign+this.rng.signed()*.06,...lim);}
       else knots[k][i]=clamp((global?(lim[0]+lim[1])/2:base.knots[k][i])+delta,...lim);
     }

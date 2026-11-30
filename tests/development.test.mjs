@@ -46,3 +46,27 @@ test('opposed physical finger contacts are distinguished from persistent learned
     c.sensors.intervene(d.time);assert.equal(c.sensors.holdSeconds,0);
   }finally{w.dispose();}
 });
+
+test('unacquired body states cannot unlock manipulation; a stall changes bodily search instead',()=>{
+  for(const pose of ['supine','prone','side']){const w=create({pose});try{const c=w.controller;c.task='lift';c.stagnation=9;c.select(w.data,'fixture stall');assert.equal(c.task,'recover');assert.equal(c.strategy,1);const allowed=c.body.candidates(w.data,c.target(w.data));assert.ok(!allowed.includes('lift')&&!allowed.includes('grasp')&&!allowed.includes('wander'));assert.equal(c.body.established('crawl'),false);}finally{w.dispose();}}
+});
+
+test('external quarantine excludes contact/grasp/hold and neural/archive credit',()=>{
+  const w=create({pose:'standing'});try{
+    const c=w.controller,d=w.data,p=c.sensors.pos(d,'Lpalm'),qa=w.model.jnt_qposadr[w.model.body_jntadr[c.sensors.body.small_block]];
+    d.qpos.set([p[0],p[1],p[2]-.095],qa);mj.mj_forward(w.model,d);assert.ok(c.sensors.scan(d).grip);
+    c.onIntervention(d);for(let i=0;i<5;i++)c.sensors.observe(d,.05);
+    assert.equal(c.sensors.metrics.maxGripSeconds,0);assert.equal(c.sensors.metrics.maxHoldSeconds,0);assert.equal(c.sensors.metrics.handContactSeconds,0);
+    const samples=c.policy.samples,entries=c.archive.entries.length,visits=c.interests.stats.recover.visits;segment(w);
+    assert.equal(c.policy.samples,samples);assert.equal(c.archive.entries.length,entries);assert.equal(c.interests.stats.recover.visits,visits);assert.equal(c.activityOutcomes.at(-1).status,'external');assert.equal(c.body.data.episodes.grip.count,0);
+  }finally{w.dispose();}
+});
+
+test('support bouts need persistence and independent re-entry; lying motion is not crawling',()=>{
+  const w=create({pose:'standing'});try{
+    const b=w.controller.body;for(let i=0;i<100;i++)b.observe(w.data,.05);assert.equal(b.data.episodes.stand.count,1);assert.ok(b.data.maxStanding>=4.9);assert.equal(b.data.episodes.crawl.count,0);
+    b.certify('stand',false,.05,6,3,'test');for(let i=0;i<70;i++)b.certify('stand',true,.05,7+i*.05,3,'test');assert.equal(b.data.episodes.stand.count,1);
+    b.certify('stand',false,1,12,3,'test');for(let i=0;i<61;i++)b.certify('stand',true,.05,13+i*.05,3,'test');assert.equal(b.data.episodes.stand.count,2);
+  }finally{w.dispose();}
+  const low=create({pose:'supine'});try{for(let i=0;i<30;i++)low.controller.body.observe(low.data,.05);assert.equal(low.controller.body.data.quadrupedSeconds,0);assert.equal(low.controller.body.data.crawlDistance,0);}finally{low.dispose();}
+});

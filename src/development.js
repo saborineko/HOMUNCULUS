@@ -33,9 +33,9 @@ export class Development extends Recovery {
     const base=super.score(d);if(this.task==='recover'){
       if(!this.foundation||this.strategy===0)return base;
       const o=this.sense(d),s=this.body.support(d,false);
-      if(this.strategy%4===1)return base+.45*s.arms+.3*s.legs+.5*(s.clear?1:0)-.5*Math.min(s.error,.5);
+      if(this.strategy%4===1)return base+.45*s.arms*clamp((o.h[2]-.12)/.15,0,1)+.3*s.legs+.5*(s.clear?1:0)-.5*Math.min(s.error,.5);
       if(this.strategy%4===2){const travel=this.body.data.maxQuadruped>=1&&s.clear&&s.arms+s.legs>=3?clamp((o.p[0]-(this.segmentFeature?.[37]??0)*3)*Math.cos(this.strategy)+(o.p[1]-(this.segmentFeature?.[38]??0)*3)*Math.sin(this.strategy),-.2,.2):0;return .65*base+.8*s.arms+.6*s.legs+1.4*(s.clear?1:0)-Math.min(s.error,.6)-.15*Math.min(o.speed,4)+2*travel;}
-      return base+.25*Math.abs(o.forward-(this.rollStart??o.forward))+.25*s.arms;
+      return .8*base+.8*Math.abs(o.forward-(this.rollStart??o.forward))+1.2*clamp(o.h[2]-.1,0,.7)+.25*s.arms;
     }
     const o=this.sense(d),posture=clamp((o.p[2]-.4)/.4,0,1)*clamp((o.h[2]-.8)/.5,0,1)*clamp(o.u,0,1);
     if(this.task==='balance'||this.task==='rest')return base-.02*Math.min(10,o.speed);
@@ -66,6 +66,7 @@ export class Development extends Recovery {
   }
   executedPrefix(){return this.applied.length===6?structuredClone(this.applied):super.executedPrefix();}
   samplePlan(samples,source='proposal',anchor=null){const last=samples.at(-1);return {start:samples[0].slice(),knots:[last.slice(),last.slice(),last.slice()],samples:structuredClone(samples),source,anchor};}
+  evaluate(plan){this.predictionSteps=(this.predictionSteps||0)+Math.round(this.duration/.005);return super.evaluate(plan);}
   mutate(base,scale,global=false){
     if(!this.foundation||this.strategy===0||this.rng.next()<.3)return super.mutate(base,scale,global);
     // Correlated joint-group perturbations, not stored poses or gait phases.
@@ -85,7 +86,7 @@ export class Development extends Recovery {
     if(this.foundation&&!this.body.candidates(d,this.target(d)).includes(this.task)){this.task='recover';this.previous=null;}
     this.segmentFeature=this.currentFeature.slice();this.segmentObjects=OBJECTS.map(n=>this.sensors.pos(d,n));this.applied=[];
     this.segmentTransitions=[];this.segmentExcluded=d.time<this.sensors.externalUntil;
-    if(this.foundation){this.symmetry=this.strategy===0?.8:this.strategy%2?.15:.4;this.explorationScale=this.strategy===0?.38:this.strategy%3===1?.25:.55;this.refineScale=this.strategy===0?.12:.16;}
+    if(this.foundation){this.symmetry=this.strategy===0?.8:this.strategy%2?.15:.4;this.explorationScale=this.strategy===0?.38:this.strategy%3===1?.25:.55;this.refineScale=this.strategy===0?.12:.16;this.duration=this.searchProbe?.horizon??(this.strategy===0?1.2:this.strategy%4===3?2.4:this.strategy%4===2?.6:1.2);this.population=Math.round(24/this.duration);if(this.searchProbe?.symmetry!==undefined)this.symmetry=this.searchProbe.symmetry;this.fingerScale=this.searchProbe?.fingers??.2;}
     this.targetContext=this.target(d).context;this.initialContext=this.context(d);this.initialScore=this.score(d);this.activeSkillId=null;
     const trusted=this.options.archive&&this.options.fast?this.archive.trusted(this.currentFeature,this.task):null;
     const recoverProgress=trusted&&trusted.to[0]>trusted.from[0]+.025&&trusted.to[1]>trusted.from[1]+.025;
@@ -113,8 +114,8 @@ export class Development extends Recovery {
     const allowed=this.foundation?this.body.candidates(d,this.target(d)):null;
     // Before independently repeated stable support, stay with bodily learning.
     // Stagnation changes search distribution/support objective, never unlocks lift.
-    if(this.foundation&&!this.body.established('stand')&&!this.body.established('crawl')&&this.interests.energy>.2){
-      if(stalled){this.strategy++;this.strategySince=d.time;this.rollStart=o.forward;this.previous=null;this.stagnation=0;this.episodeBest=null;this.strategyEvents.push({time:d.time,strategy:this.strategy,reason:'基礎身体能力の探索方法を変更'});if(this.strategyEvents.length>80)this.strategyEvents.shift();}
+    if(this.foundation&&!this.body.established('stand')&&!this.body.established('crawl')&&!this.body.established('quadruped')&&this.interests.energy>.2){
+      if(stalled&&!o.standing){const s=this.body.current||this.body.support(d),desired=o.h[2]<.2?3:s.clear&&s.arms+s.legs>=3?2:s.arms===0?1:(this.strategy+1)%4;this.strategy++;while(this.strategy%4!==desired)this.strategy++;this.strategySince=d.time;this.rollStart=o.forward;this.previous=null;this.stagnation=0;this.episodeBest=null;this.strategyEvents.push({time:d.time,strategy:this.strategy,reason:'支持・頭の接地・停滞から基礎探索方法を変更'});if(this.strategyEvents.length>80)this.strategyEvents.shift();}
       const task=o.standing?'balance':'recover';if(this.task!==task){const from=this.task;this.task=task;this.events.push({time:d.time,from,to:task,reason:'実際の支持状態に対応',candidates:[]});if(this.events.length>80)this.events.shift();this.counts.decisions++;}
       this.lastDecision={time:d.time,from:this.task,to:this.task,reason:'基礎身体能力を実測・探索を継続',candidates:allowed.map(task=>({task,score:0,novelty:0,learningProgress:0,experience:this.interests.stats[task].visits}))};this.nextDecision=d.time+3;return;
     }
@@ -163,6 +164,8 @@ export class Development extends Recovery {
     if(this.invalid&&anchor){anchor.failures++;this.previous=null;}
     const value=this.task==='recover'?1.5*o.p[2]+o.h[2]:this.score(d);this.episodeBest??=value;
     if(value>this.episodeBest+.05){this.episodeBest=value;this.stagnation=0;}else this.stagnation+=this.execute;
+    // Maintaining a real support state is an outcome, not a failure to increase a score.
+    if(['balance','rest'].includes(this.task)&&this.standingSeconds>=2)this.stagnation=0;
     this.activityOutcomes.push({time:d.time,task:this.task,gain,error:this.predictionError,source,safe,status:this.segmentExcluded?'external':this.invalid?'interrupted':safe?'normal':'unsafe'});if(this.activityOutcomes.length>160)this.activityOutcomes.shift();
     const due=d.time>=this.nextDecision||this.stagnation>=6||!safe;
     // Keep an improving recovery long enough to measure standing; abandon stalled ones.
@@ -170,7 +173,7 @@ export class Development extends Recovery {
     return true;
   }
   onIntervention(d){this.sensors.intervene(d.time);this.body.intervene(d.time);this.segmentExcluded=true;this.segmentTransitions=[];this.currentFeature=this.sensors.features(d);this.plan=null;this.pending=null;this.previous=null;this.applied=[];this.segmentFeature=null;this.segmentObjects=null;this.stagnation=0;this.episodeBest=null;this.nextDecision=d.time+3;}
-  state(){return {...super.state(),bodyDevelopment:this.body.state(),foundation:this.foundation,strategy:this.strategy,strategySince:this.strategySince,rollStart:this.rollStart??null,strategyEvents:structuredClone(this.strategyEvents),segmentTransitions:structuredClone(this.segmentTransitions),segmentExcluded:this.segmentExcluded,development:1,options:{...this.options},task:this.task,targetObject:this.targetObject,targetPoint:this.targetPoint.slice(),targetContext:this.targetContext?.slice()??null,activitySince:this.activitySince,nextDecision:this.nextDecision,episodeBest:this.episodeBest,stagnation:this.stagnation,currentFeature:this.currentFeature?.slice()??null,segmentFeature:this.segmentFeature?.slice()??null,segmentObjects:structuredClone(this.segmentObjects),applied:structuredClone(this.applied),replay:structuredClone(this.replay),replayRng:this.replayRng.s,controlMode:this.controlMode,activeSkillId:this.activeSkillId,predecessor:this.predecessor,predictionError:this.predictionError,policyError:this.policyError,novelty:this.novelty,counts:{...this.counts},lifetimeSeconds:this.lifetimeSeconds,events:structuredClone(this.events),lastDecision:structuredClone(this.lastDecision),activityOutcomes:structuredClone(this.activityOutcomes),composites:structuredClone(this.composites),pendingComposition:structuredClone(this.pendingComposition),archive:this.archive.state(),interests:this.interests.state(),policy:this.policy.state(),world:this.world.state(),sensors:this.sensors.state()};}
+  state(){return {...super.state(),bodyDevelopment:this.body.state(),searchDuration:this.duration,searchPopulation:this.population,foundation:this.foundation,strategy:this.strategy,strategySince:this.strategySince,rollStart:this.rollStart??null,strategyEvents:structuredClone(this.strategyEvents),segmentTransitions:structuredClone(this.segmentTransitions),segmentExcluded:this.segmentExcluded,development:1,options:{...this.options},task:this.task,targetObject:this.targetObject,targetPoint:this.targetPoint.slice(),targetContext:this.targetContext?.slice()??null,activitySince:this.activitySince,nextDecision:this.nextDecision,episodeBest:this.episodeBest,stagnation:this.stagnation,currentFeature:this.currentFeature?.slice()??null,segmentFeature:this.segmentFeature?.slice()??null,segmentObjects:structuredClone(this.segmentObjects),applied:structuredClone(this.applied),replay:structuredClone(this.replay),replayRng:this.replayRng.s,controlMode:this.controlMode,activeSkillId:this.activeSkillId,predecessor:this.predecessor,predictionError:this.predictionError,policyError:this.policyError,novelty:this.novelty,counts:{...this.counts},lifetimeSeconds:this.lifetimeSeconds,events:structuredClone(this.events),lastDecision:structuredClone(this.lastDecision),activityOutcomes:structuredClone(this.activityOutcomes),composites:structuredClone(this.composites),pendingComposition:structuredClone(this.pendingComposition),archive:this.archive.state(),interests:this.interests.state(),policy:this.policy.state(),world:this.world.state(),sensors:this.sensors.state()};}
   restore(s){
     const base=Recovery.prototype.state.call(this);for(const k of Object.keys(base))if(k!=='rng')this[k]=structuredClone(s[k]??base[k]);this.rng=new RNG(s.rng);this.pending=null;
     if(s.development===1){
@@ -179,7 +182,7 @@ export class Development extends Recovery {
     }else{
       this.task=Object.hasOwn(ACTIVITIES,s.task)?s.task:({approach:'wander',touch:'foot',complete:'balance'})[s.task]||'recover';this.plan=null;this.previous=null;this.elapsed=0;this.currentFeature=null;
     }
-    if(s.bodyDevelopment)this.body.restore(s.bodyDevelopment);for(const k of ['foundation','strategy','strategySince','rollStart','strategyEvents','segmentTransitions','segmentExcluded'])if(Object.hasOwn(s,k))this[k]=structuredClone(s[k]);this.memoryEnabled=this.options.archive;this.mode=this.plan?.direct?'再現運動を再開':'物理予測で探索';
+    if(s.searchDuration)this.duration=s.searchDuration;if(s.searchPopulation)this.population=s.searchPopulation;if(s.bodyDevelopment)this.body.restore(s.bodyDevelopment);for(const k of ['foundation','strategy','strategySince','rollStart','strategyEvents','segmentTransitions','segmentExcluded'])if(Object.hasOwn(s,k))this[k]=structuredClone(s[k]);this.memoryEnabled=this.options.archive;this.mode=this.plan?.direct?'再現運動を再開':'物理予測で探索';
   }
   dispose(){this.body.dispose();this.sensors.dispose();super.dispose();}
 }
