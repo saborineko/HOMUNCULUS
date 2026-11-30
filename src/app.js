@@ -79,7 +79,7 @@ function upgradeLegacy(s){
   if(s?.version===9)return {...s,version:10,explorer:{...s.explorer,plan:null,previous:null,elapsed:0,applied:[],segmentFeature:null,segmentObjects:null,pendingComposition:null,archive:{...s.explorer.archive,entries:s.explorer.archive.entries.map(e=>({...e,reproductions:0}))}}};
   if(![7,8].includes(s?.version))return s;
   const task=({recover:'recover',approach:'wander',touch:'foot',complete:'balance'})[s.explorer?.task]||'recover';
-  return {...s,version:9,explorer:{...s.explorer,task,plan:null,previous:null,elapsed:0}};
+  return {...s,version:10,explorer:{...s.explorer,task,plan:null,previous:null,elapsed:0}};
 }
 function restore(s){
   s=upgradeLegacy(s);

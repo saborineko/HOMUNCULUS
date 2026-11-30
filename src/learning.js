@@ -44,7 +44,7 @@ export class MotorArchive {
     if(anchor&&anchor.task!==task){this.transfers++;if(safe&&gain>.015)this.effectiveTransfers++;}
     return entry;
   }
-  trusted(from,task=null){return this.near(from).filter(({e,d})=>{const outcome=task?e.outcomes[task]:null,effective=!task||outcome&&outcome.n>=2&&outcome.safe===outcome.n&&outcome.gain>(['balance','rest','recover'].includes(task)?-.1:.015);return effective&&d<.006&&e.reproductions>=2&&e.failures===0&&e.error<.01;})[0]?.e;}
+  trusted(from,task=null){return this.near(from).filter(({e,d})=>{const outcome=task?e.outcomes[task]:null,effective=!task||outcome&&outcome.n>=2&&outcome.safe===outcome.n&&outcome.gain>(['balance','rest','recover'].includes(task)?-.1:.015);const bodyClose=from.slice(0,4).every((v,i)=>Math.abs(v-e.from[i])<.03),velocityClose=from.length<37||from.slice(31,37).every((v,i)=>Math.abs(v-e.from[i+31])<.05);return effective&&bodyClose&&velocityClose&&d<.001&&e.reproductions>=2&&e.failures===0&&e.error<.001;})[0]?.e;}
   state(){return structuredClone({...this});}
   restore(s){if(!Array.isArray(s.entries)||s.entries.length>256)throw Error('運動アーカイブが不正');for(const k of Object.keys(this.state()))this[k]=structuredClone(s[k]);}
 }

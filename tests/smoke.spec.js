@@ -78,3 +78,11 @@ test('v8 migration preserves the original individual and initializes a continuin
   await page.goto('./?test&paused');await page.waitForFunction(()=>window.homunculus);await expect(page.locator('#storage')).toContainText('v8 の個体を引き継ぎ');const s=await page.evaluate(()=>homunculus.snapshot());expect(s.physics).toEqual(old.physics);expect(s.explorer.memory).toEqual(old.explorer.memory);expect(s.explorer.development).toBe(1);
   const preserved=await page.evaluate(async()=>{const {readV8}=await import('./src/storage.js?v=9');return readV8();});expect(preserved).toEqual(original);
 });
+
+test('v9 migration preserves physics, weights and the original save while revalidating confidence',async({page})=>{
+  await page.goto('./v9.html?test&paused');await page.waitForFunction(()=>window.homunculus);await page.evaluate(async()=>{for(let i=0;i<120;i++)homunculus.step();await homunculus.persist();});const old=await page.evaluate(()=>homunculus.snapshot());
+  const original=await page.evaluate(async()=>{const {readV9}=await import('./src/storage.js');return readV9();});
+  await page.goto('./?test&paused');await page.waitForFunction(()=>window.homunculus);await expect(page.locator('#storage')).toContainText('v9 の個体を引き継ぎ');const s=await page.evaluate(()=>homunculus.snapshot());expect(s.version).toBe(10);expect(s.physics).toEqual(old.physics);expect(s.explorer.policy).toEqual(old.explorer.policy);expect(s.explorer.world).toEqual(old.explorer.world);expect(s.explorer.archive.entries.map(e=>e.samples)).toEqual(old.explorer.archive.entries.map(e=>e.samples));expect(s.explorer.archive.entries.every(e=>e.reproductions===0)).toBe(true);expect(s.explorer.bodyDevelopment.data.episodes.stand.count).toBe(0);
+  const preserved=await page.evaluate(async()=>{const {readV9}=await import('./src/storage.js');return readV9();});expect(preserved).toEqual(original);
+  await page.evaluate(()=>homunculus.persist());await page.reload();await page.waitForFunction(()=>window.homunculus);expect((await page.evaluate(()=>homunculus.snapshot())).explorer).toEqual(s.explorer);
+});

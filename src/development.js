@@ -30,7 +30,7 @@ export class Development extends Recovery {
     return {object,distance:Math.hypot(object[0]-o.p[0],object[1]-o.p[1]),hand:Math.min(...palms.map(p=>Math.hypot(...p.map((v,i)=>v-object[i])))),foot:Math.min(...feet.map(p=>Math.hypot(...p.map((v,i)=>v-object[i])))),context:object.map((v,i)=>clamp(v-o.p[i],-2,2))};
   }
   score(d){
-    const base=super.score(d);if(this.task==='recover'){
+    const base=super.score(d);if(this.task==='recover'||this.foundation&&this.task==='explore'){
       if(!this.foundation||this.strategy===0)return base;
       const o=this.sense(d),s=this.body.support(d,false);
       if(this.strategy%4===1)return base+.45*s.arms*clamp((o.h[2]-.12)/.15,0,1)+.3*s.legs+.5*(s.clear?1:0)-.5*Math.min(s.error,.5);
@@ -91,7 +91,7 @@ export class Development extends Recovery {
     const trusted=this.options.archive&&this.options.fast?this.archive.trusted(this.currentFeature,this.task):null;
     const recoverProgress=trusted&&trusted.to[0]>trusted.from[0]+.025&&trusted.to[1]>trusted.from[1]+.025;
     if(trusted&&this.predictionError<.06&&this.sense(d).speed<2&&(this.task!=='recover'||recoverProgress)){
-      const learned=this.options.neural&&this.policy.samples>=24&&this.policyError<.0025&&mse(this.policy.predict(this.policyInput()),trusted.samples[0].map(v=>v/2.5))<.001;
+      const learned=this.options.neural&&this.policy.samples>=24&&this.policyError<.0003&&mse(this.policy.predict(this.policyInput()),trusted.samples[0].map(v=>v/2.5))<.0002;
       this.plan=this.samplePlan(trusted.samples,learned?'neural':'skill',trusted.id);this.plan.direct=true;this.activeSkillId=trusted.id;trusted.uses++;
       this.pending=null;this.elapsed=0;this.invalid=false;this.controlMode=this.plan.source;this.mode=learned?'神経出力と再現記憶で実行':'再現を確認した運動を実行';return;
     }
@@ -112,10 +112,12 @@ export class Development extends Recovery {
   select(d,reason){
     const o=this.sense(d),stalled=this.stagnation>=6;
     const allowed=this.foundation?this.body.candidates(d,this.target(d)):null;
+    const support=this.body.current||this.body.support(d);
+    if(this.foundation&&stalled&&!o.standing&&['recover','explore'].includes(this.task)){const desired=o.h[2]<.2?3:support.clear&&support.arms+support.legs>=3?2:support.arms===0?1:(this.strategy+1)%4;this.strategy++;while(this.strategy%4!==desired)this.strategy++;this.strategySince=d.time;this.rollStart=o.forward;this.previous=null;this.stagnation=0;this.episodeBest=null;this.strategyEvents.push({time:d.time,strategy:this.strategy,reason:'支持・頭の接地・停滞から基礎探索方法を変更'});if(this.strategyEvents.length>80)this.strategyEvents.shift();}
+    const bodyReady=this.body.established('stand')&&o.standing||this.body.established('crawl')&&support.clear&&support.arms+support.legs>=2||this.body.established('quadruped')&&support.clear&&support.arms+support.legs>=3;
     // Before independently repeated stable support, stay with bodily learning.
     // Stagnation changes search distribution/support objective, never unlocks lift.
-    if(this.foundation&&!this.body.established('stand')&&!this.body.established('crawl')&&!this.body.established('quadruped')&&this.interests.energy>.2){
-      if(stalled&&!o.standing){const s=this.body.current||this.body.support(d),desired=o.h[2]<.2?3:s.clear&&s.arms+s.legs>=3?2:s.arms===0?1:(this.strategy+1)%4;this.strategy++;while(this.strategy%4!==desired)this.strategy++;this.strategySince=d.time;this.rollStart=o.forward;this.previous=null;this.stagnation=0;this.episodeBest=null;this.strategyEvents.push({time:d.time,strategy:this.strategy,reason:'支持・頭の接地・停滞から基礎探索方法を変更'});if(this.strategyEvents.length>80)this.strategyEvents.shift();}
+    if(this.foundation&&!bodyReady&&this.interests.energy>.2){
       const task=o.standing?'balance':'recover';if(this.task!==task){const from=this.task;this.task=task;this.events.push({time:d.time,from,to:task,reason:'実際の支持状態に対応',candidates:[]});if(this.events.length>80)this.events.shift();this.counts.decisions++;}
       this.lastDecision={time:d.time,from:this.task,to:this.task,reason:'基礎身体能力を実測・探索を継続',candidates:allowed.map(task=>({task,score:0,novelty:0,learningProgress:0,experience:this.interests.stats[task].visits}))};this.nextDecision=d.time+3;return;
     }
@@ -141,7 +143,8 @@ export class Development extends Recovery {
     }
     const o=this.sense(d),safe=Number.isFinite(o.speed)&&o.speed<15&&o.h[2]>.09&&!(this.segmentFeature?.[0]>.7&&(o.p[2]<.6||o.h[2]<1||o.u<.5));
     if(!safe||this.segmentExcluded)this.invalid=true;
-    const interrupted=this.plan?.direct&&(!safe||this.archive.distance(this.segmentFeature,next)>.18),normalDuration=this.execute;
+    const balanceRisk=this.segmentFeature?.[0]>.7&&(o.h[2]<this.segmentFeature[1]-.04||o.u<.85||Math.hypot(...Array.from(d.qvel.slice(3,6)))>.6||this.body.current.error>.03);
+    const interrupted=this.plan?.direct&&(!safe||balanceRisk||this.archive.distance(this.segmentFeature,next)>.18),normalDuration=this.execute;
     if(interrupted){this.invalid=true;this.counts.directFailures++;this.execute=this.elapsed+dt;}
     const source=this.plan?.source||'teacher',anchorId=this.activeSkillId??this.plan?.anchor,anchor=anchorId?this.archive.entries.find(e=>e.id===anchorId):null,continuation=this.plan?.continuation;
     const ended=super.advance(d,dt),executedDuration=this.execute;this.execute=normalDuration;
