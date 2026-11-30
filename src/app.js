@@ -161,7 +161,7 @@ function intervene(kind){
     }
     if(!placed){data.qpos.set(oldQ,qa);data.qvel.set(oldV,va);mj.mj_forward(model,data);$('intervention').textContent='安全に置ける場所がありません。元の位置を保持しました。';return;}
   }
-  mj.mj_forward(model,data);obs=observe();explorer.plan=null;explorer.pending=null;explorer.previous=null;explorer.onIntervention(data,n==='ball');explorer.begin(data);
+  mj.mj_forward(model,data);obs=observe();explorer.plan=null;explorer.pending=null;explorer.previous=null;explorer.sensors.contacts=explorer.sensors.scan(data);explorer.onIntervention(data,n==='ball');explorer.begin(data);
   $('intervention').textContent='外部介入: '+n+' · 現在の試行は評価対象から除外';
 }
 async function boot(){
