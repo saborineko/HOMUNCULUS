@@ -1,25 +1,39 @@
-# v7 recovery and object enclosure verification — 2026-11-30
+# v8 — next-goal progression verification
 
-Baseline: `main` at `048ecc0608bb9b5e017a718d5bee8780193bb1a9` (v6). Previous results: [v6 verification](verification-v6.md).
+2026-11-30, Chromium 159 / Playwright 1.65.1 on Windows. Official MuJoCo WASM 4.0.1, same articulated body, arena, and physics model as v7. [v7 results](verification-v7.md), [v6 results](verification-v6.md).
 
-Local Chromium 159 / Playwright 1.65.1 on Windows. Static files served over HTTP with `application/wasm`. No paid API calls or remote simulation services.
+## Actual controller rollout
 
-## Smoke test observations
+Default supine start, seed42, passive settling for 0.5s then 18s of controller execution. No live root force or pose transfer. 60 executed segments and 2,400 prediction rollouts.
 
-- Actual official MuJoCo 4.0.1 WASM instantiated. The articulated body retains its 27 actuators and free root. All root/external forces were measured as zero throughout the recovery run.
-- Supine, seed42, zero initial joint angles: after 0.5s passive settling the pelvis and head were each about 0.13m above the floor. The controller then executed 9s, reaching pelvis 0.917m and head 1.456m. Both feet touched the **floor geom**, with upright orientation and low speed. Longest qualifying standing interval 3.7s; one recovery counted. No live qpos assignment occurs inside the controller; only explicit initialization/retry and object-placement controls write poses.
-- 30 executed segments, 1,200 prediction rollouts, 17 memories of measured improvement, 72 memory candidate inclusions. Only 0.3s is actually executed per segment; the remaining proposed trajectory is not counted as executed experience. This is model-based planning with memory reuse, not proof that memory caused the recovery or that neural development occurred.
-- Held-out search seed7, same supine start and also prone: neither reached standing in 9s; best standing duration 0 for both. Thus 1/3 tested pose/seed conditions succeeded. The default remains the pre-existing seed42. There is no guarantee for arbitrary falls, object arrangements, repeated retries, or different numerical platforms.
-- Integration-state snapshot restored exactly. Repeating 60 physics steps produced identical position coordinates (maximum difference 0). IndexedDB reload restored the complete state and motor memory exactly. Unfinished prediction searches are intentionally replanned.
-- Object stress: all three objects launched at translational velocity [15,12,18]m/s and simulated for 10s, with no object wrapping or rescue. None left the enclosure or became nonfinite. Nine hand/feet/central placement operations caused zero penetrating contacts. Wall/ceiling contacts are excluded from standing support. Evidence in [objects](object-enclosure-evidence.json).
-- Pause stops physical time; resume auto-starts planning/execution. Desktop and 390px mobile screenshots visually inspected; no horizontal overflow. The recovered body, floor, and translucent physical enclosure are visible.
-- No uncaught page errors. All application requests are same-origin static assets. No inference or paid API requests.
-- v5 and v6 archives boot. v5 localStorage and a pre-existing v6 IndexedDB sentinel remained unchanged through v7 execution/save/reload. v7 uses its own database.
+- At simulation time 8.0s, actual two-foot standing for 2s caused the transition `recover → approach`.
+- Target distance at transition: 1.21222m. Closest later target distance: 1.01769m. Reduction: 0.19453m. Final pelvis/head heights: 0.874m / 1.365m. Longest qualifying standing duration: 11.35s.
+- No foot-ball contact was achieved in this rollout; the controller remained in `approach`. This is evidence of automatic goal progression and some upright approach, not established walking, a learned gait, kicking, or complete task success.
+- The initial movement variant fell at 11.6s and returned to `recover`. After reducing movement-search variation and rewarding foot approach and slow target-directed velocity, the default rollout above remained upright to 18.5s. This tuning is on the default condition, not a held-out evaluation.
+- General recovery remains limited: v7's seed7 supine and prone tests failed to stand within 9s. No new claim of broad recovery ability or memory-caused learning is made.
 
-Four browser tests passed locally. The suite also covers periodic autosave, JSON file import, rejection of incompatible states without mutation, and preservation of an invalid pre-existing v7 IndexedDB record instead of overwriting it. Test profiles are temporary and isolated from the user's browser saves. [Browser recovery evidence](recovery-browser-evidence.json), [unsuccessful alternate conditions](recovery-seed7-evidence.json).
+Machine-readable [offline goal rollout](goals-rollout-evidence.json) and [browser verification](goals-browser-evidence.json).
+
+## Goal rules and fixtures
+
+Three `node:test` tests use deliberately constructed MuJoCo physics fixtures to verify the goal rules. These are branch/integration checks, not learned motor demonstrations:
+
+- Two-foot standing switches to approach only with automatic progression enabled. Measured standing plus proximity maintained for 0.45s switches to touch. Proximity or a prediction alone does not complete contact.
+- Actual standing foot-ball contact completes the goal. A manually moved ball invalidates approach/contact achievements. A fallen body returns to recovery without resetting its pose.
+- Memory candidates are separated by goal and ball direction; automatic progression can be disabled, and mission state round-trips through persistence.
+
+## Browser and persistence
+
+Five browser tests cover the actual recovery-to-approach rollout above; exact physical/mission/memory restore with deterministic continuation (max qpos difference 0 for 60 repeated steps); object containment and nonpenetrating placements; periodic autosave and invalid-record protection; v5/v6/v7 archive startup; and v7-to-v8 migration.
+
+The migration test writes a real v7 checkpoint with motor memories in an isolated test profile. v8 restores exactly the same physics array and memory entries, saves independently, then reloads. The original v7 IndexedDB record remains exactly unchanged. Automatic-progression preference survives manual retry. No user's browser saves are used by these tests.
+
+v8 uses `HOMUNCULUS.v8.goals`. First startup reads a v7 record only if v8 has no save and the browser supports `indexedDB.databases()`. JSON import also accepts valid v7 saves. Invalid old records are preserved and automatic writing is blocked rather than silently replacing them. A malformed or unsupported import is rejected.
+
+Desktop and 390px mobile layouts were visually inspected; target ring, current goal, distances, contacts, and transition history are visible. Application requests stay on the same origin; no paid API or remote simulation service is used. Rendering target markers do not change any physical state.
 
 ## Reproduction and rollback
 
-Run `npm ci`, `npx playwright install chromium`, then `npm test`. Machine-readable evidence and screenshots are written under ignored `test-results/`. These are smoke tests, not a controlled study of learning or cross-browser certification.
+`npm ci`, `npx playwright install chromium`, `npm test`. Browser tests run in isolated temporary profiles. PowerShell live URL check: `$env:HOMUNCULUS_URL='https://saborineko.github.io/HOMUNCULUS/'; npm test`.
 
-GitHub Pages publishes `main` at repository root. For rollback to v6, copy `v6.html` over `index.html` in a new commit; its archived asset paths are already relative to the repository root. Leave all three storage namespaces in place. The v7 save remains available when v7 returns.
+To roll back, copy `v7.html` to `index.html`; its archived asset paths are root-relative already. Preserve all four versioned storage namespaces. v7 has the original recovery-only behavior. No save deletion is required.

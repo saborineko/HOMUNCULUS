@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 import fs from 'node:fs/promises';
-test('unassisted supine recovery, real WASM, motor memory, deterministic save/resume',async({page})=>{
+test('recover then automatically approach the ball, real WASM and complete resume',async({page})=>{
   const errors=[],requests=[],wasm=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));page.on('response',r=>{if(r.url().endsWith('.wasm'))wasm.push({status:r.status(),type:r.headers()['content-type']});});
   await page.goto('./?test');await page.waitForFunction(()=>window.homunculus?.data.time>.6);
   await expect(page.locator('#engine')).toContainText('MuJoCo 4.0.1');expect(wasm[0]).toEqual({status:200,type:'application/wasm'});
@@ -8,14 +8,15 @@ test('unassisted supine recovery, real WASM, motor memory, deterministic save/re
   const report=await page.evaluate(()=>{
     const h=homunculus;localStorage.setItem('HOMUNCULUS.v5.autosave','v5-sentinel');h.resetPhysics('supine');
     const start=h.explorer.sense(h.data);let maxRootForce=0;
-    for(let i=0;i<1800;i++){h.step();maxRootForce=Math.max(maxRootForce,...Array.from(h.data.xfrc_applied,Math.abs));}
+    for(let i=0;i<3600;i++){h.step();maxRootForce=Math.max(maxRootForce,...Array.from(h.data.xfrc_applied,Math.abs));}
     const e=h.explorer,end=e.sense(h.data),support=e.groundSupport(h.data);
     const s=h.snapshot();h.restore(s);const exact=JSON.stringify(s.physics)===JSON.stringify(h.snapshot().physics);
     for(let i=0;i<60;i++)h.step();const next=Array.from(h.data.qpos);h.restore(s);for(let i=0;i<60;i++)h.step();const delta=Math.max(...next.map((v,i)=>Math.abs(v-h.data.qpos[i])));h.restore(s);
     let rejected=false;try{h.restore({...s,physics:[NaN]});}catch{rejected=true;}
-    return {start,end,support,maxRootForce,time:h.data.time,trials:e.trials,memory:e.memory.length,predictions:e.predictions,reuses:e.reuses,recoveries:e.recoveries,bestStandingSeconds:e.bestStandingSeconds,peakHead:e.peakHead,exact,delta,rejected,finite:Array.from(h.data.qpos).every(Number.isFinite)};
+    return {start,end,support,maxRootForce,time:h.data.time,trials:e.trials,memory:e.memory.length,predictions:e.predictions,reuses:e.reuses,recoveries:e.recoveries,bestStandingSeconds:e.bestStandingSeconds,peakHead:e.peakHead,task:e.task,events:e.events,initialDistance:e.initialDistance,closestDistance:e.closestDistance,contactAchieved:e.contactAchieved,exact,delta,rejected,finite:Array.from(h.data.qpos).every(Number.isFinite)};
   });
   expect(report.start.p[2]).toBeLessThan(.2);expect(report.start.h[2]).toBeLessThan(.2);expect(report.maxRootForce).toBe(0);expect(report.recoveries).toBeGreaterThanOrEqual(1);expect(report.bestStandingSeconds).toBeGreaterThanOrEqual(2);expect(report.memory).toBeGreaterThan(0);expect(report.predictions).toBeGreaterThan(100);expect(report.exact).toBe(true);expect(report.delta).toBeLessThan(1e-7);expect(report.rejected&&report.finite).toBe(true);
+  expect(report.task).toBe('approach');expect(report.events.some(e=>e.from==='recover'&&e.to==='approach')).toBe(true);expect(report.initialDistance-report.closestDistance).toBeGreaterThan(.1);expect(report.contactAchieved).toBe(false);
   await page.evaluate(()=>homunculus.persist());const saved=await page.evaluate(()=>homunculus.snapshot());
   await page.goto('./?test&paused');await page.waitForFunction(()=>window.homunculus);const restored=await page.evaluate(()=>homunculus.snapshot());expect(restored.physics).toEqual(saved.physics);expect(restored.explorer).toEqual(saved.explorer);expect(await page.evaluate(()=>localStorage.getItem('HOMUNCULUS.v5.autosave'))).toBe('v5-sentinel');
   await page.waitForTimeout(200);await page.screenshot({path:'test-results/recovered-desktop.png',fullPage:true});
@@ -55,4 +56,16 @@ test('periodic autosave, file restore, invalid record protection, and v6 storage
 test('old versions remain usable',async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('./v5.html');await expect(page).toHaveTitle(/HOMUNCULUS 05/);await expect(page.locator('#status')).not.toHaveText('初期化');
   await page.goto('./v6.html?test&paused');await page.waitForFunction(()=>window.homunculus);await expect(page).toHaveTitle(/HOMUNCULUS 06/);expect(await page.evaluate(()=>homunculus.snapshot().version)).toBe(6);expect(errors).toEqual([]);
+  await page.goto('./v7.html?test&paused');await page.waitForFunction(()=>window.homunculus);await expect(page).toHaveTitle(/HOMUNCULUS 07/);expect(await page.evaluate(()=>homunculus.snapshot().version)).toBe(7);expect(errors).toEqual([]);
+});
+test('v7 individual and motor memories migrate without modifying the original save',async({page})=>{
+  await page.goto('./v7.html?test&paused');await page.waitForFunction(()=>window.homunculus);
+  const legacy=await page.evaluate(async()=>{for(let i=0;i<360;i++)homunculus.step();await homunculus.persist();return homunculus.snapshot();});
+  const original=await page.evaluate(async()=>{const {readV7}=await import('./src/storage.js?v=8');return readV7();});
+  expect(legacy.explorer.memory.length).toBeGreaterThan(0);
+  await page.goto('./?test&paused');await page.waitForFunction(()=>window.homunculus);await expect(page.locator('#storage')).toContainText('v7 の個体を引き継ぎ');
+  const migrated=await page.evaluate(()=>homunculus.snapshot());expect(migrated.version).toBe(8);expect(migrated.physics).toEqual(legacy.physics);expect(migrated.explorer.memory).toEqual(legacy.explorer.memory);expect(migrated.explorer.trials).toBe(legacy.explorer.trials);expect(migrated.explorer.autoNext).toBe(true);
+  const untouched=await page.evaluate(async()=>{const {readV7}=await import('./src/storage.js?v=8');return readV7();});expect(untouched).toEqual(original);
+  await page.evaluate(()=>homunculus.persist());await page.reload();await page.waitForFunction(()=>window.homunculus);expect((await page.evaluate(()=>homunculus.snapshot())).physics).toEqual(legacy.physics);await expect(page.locator('#storage')).toContainText('前回の個体を復元');
+  await page.locator('#autonext').uncheck();await page.locator('#retry').click();expect(await page.evaluate(()=>homunculus.explorer.autoNext)).toBe(false);await expect(page.locator('#autonext')).not.toBeChecked();
 });
