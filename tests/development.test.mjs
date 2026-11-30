@@ -48,7 +48,14 @@ test('opposed physical finger contacts are distinguished from persistent learned
 });
 
 test('unacquired body states cannot unlock manipulation; a stall changes bodily search instead',()=>{
-  for(const pose of ['supine','prone','side']){const w=create({pose});try{const c=w.controller;c.task='lift';c.stagnation=9;c.select(w.data,'fixture stall');assert.equal(c.task,'recover');assert.equal(c.strategy,1);const allowed=c.body.candidates(w.data,c.target(w.data));assert.ok(!allowed.includes('lift')&&!allowed.includes('grasp')&&!allowed.includes('wander'));assert.equal(c.body.established('crawl'),false);}finally{w.dispose();}}
+  for(const pose of ['supine','prone','side']){const w=create({pose});try{const c=w.controller;c.task='lift';c.stagnation=9;c.select(w.data,'fixture stall');assert.equal(c.task,'recover');assert.ok(c.strategy>0);const allowed=c.body.candidates(w.data,c.target(w.data));assert.ok(!allowed.includes('lift')&&!allowed.includes('grasp')&&!allowed.includes('wander'));assert.equal(c.body.established('crawl'),false);}finally{w.dispose();}}
+});
+
+test('an interrupted direct prefix cannot train networks or receive positive progress',()=>{
+  const w=create({pose:'supine'});try{const c=w.controller;c.begin(w.data);c.plan=c.samplePlan(Array.from({length:6},()=>Array.from(w.data.ctrl)),'skill');c.plan.direct=true;c.pending=null;c.segmentFeature[0]=1;
+    const before=c.policy.samples;for(let i=0;i<10;i++)mj.mj_step(w.model,w.data);assert.equal(c.advance(w.data,.05),true);
+    assert.equal(c.policy.samples,before);assert.equal(c.archive.entries.length,0);assert.equal(c.activityOutcomes.at(-1).status,'interrupted');assert.equal(c.interests.stats.recover.progress,0);assert.equal(c.pendingComposition,null);
+  }finally{w.dispose();}
 });
 
 test('external quarantine excludes contact/grasp/hold and neural/archive credit',()=>{

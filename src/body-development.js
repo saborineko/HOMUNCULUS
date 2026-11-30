@@ -94,7 +94,7 @@ export class BodyDevelopment {
     if(o.standing&&s.feet===2)tasks.push('balance');
     if(this.established('stand')&&this.data.maxStanding>=5&&o.standing)tasks.push('wander','foot');
     // Floor exploration is allowed when another support can bear the body and a hand can reach.
-    if((s.arms+s.legs>=2||o.standing)&&s.h[2]>.2&&target.hand<.38&&o.speed<.5)tasks.push('hand');
+    if((s.arms+s.legs>=3||s.trunk&&s.arms+s.legs>=1&&s.error<.08||o.standing)&&s.h[2]>.2&&target.hand<.38&&o.speed<.5)tasks.push('hand');
     if(tasks.includes('hand')&&this.established('reach'))tasks.push('push','grasp');
     if(tasks.includes('grasp')&&this.established('grip'))tasks.push('lift');
     return tasks;

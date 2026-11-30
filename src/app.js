@@ -54,9 +54,9 @@ function resetPhysics(pose='supine',retain=false){
   explorer=new Development(mj,model,joints);
   if(previous){
     explorer.memory=previous.memory;explorer.trials=previous.trials;explorer.reuses=previous.reuses;explorer.recoveries=previous.recoveries;explorer.bestStandingSeconds=previous.bestStandingSeconds;explorer.rng.s=previous.rng;
-    if(previous.development===1){for(const k of ['archive','interests','policy','world'])explorer[k].restore(previous[k]);explorer.replay=previous.replay;explorer.counts=previous.counts;explorer.lifetimeSeconds=previous.lifetimeSeconds;explorer.composites=previous.composites;explorer.events=previous.events;explorer.sensors.metrics=previous.sensors.metrics;}
+    if(previous.development===1){for(const k of ['archive','interests','policy','world'])explorer[k].restore(previous[k]);explorer.replay=previous.replay;explorer.counts=previous.counts;explorer.lifetimeSeconds=previous.lifetimeSeconds;explorer.composites=previous.composites;explorer.events=previous.events;explorer.sensors.metrics=previous.sensors.metrics;if(previous.bodyDevelopment)explorer.body.data=structuredClone(previous.bodyDevelopment.data);}
   }
-  controlTick=0;steps=100;acc=0;obs=observe();output=Array.from(data.ctrl);explorer.begin(data);
+  if(previous){explorer.sensors.intervene(data.time);explorer.body.intervene(data.time);}controlTick=0;steps=100;acc=0;obs=observe();output=Array.from(data.ctrl);explorer.begin(data);
 }
 function step(){
   if(!explorer.plan){if(!explorer.pending)explorer.begin(data);while(!explorer.searchOne()){};output=explorer.control(explorer.plan,0);data.ctrl.set(output);}
@@ -76,7 +76,7 @@ function validate(s){
   validateState(s,{modelId:MODEL_ID,engine:mj.mj_versionString(),physicsSize:buffer.GetView().length,joints:joints.length});
 }
 function upgradeLegacy(s){
-  if(s?.version===9)return {...s,version:10,explorer:{...s.explorer,plan:null,previous:null,elapsed:0,applied:[],segmentFeature:null,segmentObjects:null,pendingComposition:null,archive:{...s.explorer.archive,entries:s.explorer.archive.entries.map(e=>({...e,reproductions:0,failures:0}))}}};
+  if(s?.version===9)return {...s,version:10,explorer:{...s.explorer,plan:null,previous:null,elapsed:0,applied:[],segmentFeature:null,segmentObjects:null,pendingComposition:null,archive:{...s.explorer.archive,entries:s.explorer.archive.entries.map(e=>({...e,reproductions:0}))}}};
   if(![7,8].includes(s?.version))return s;
   const task=({recover:'recover',approach:'wander',touch:'foot',complete:'balance'})[s.explorer?.task]||'recover';
   return {...s,version:9,explorer:{...s.explorer,task,plan:null,previous:null,elapsed:0}};
