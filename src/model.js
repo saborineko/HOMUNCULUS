@@ -1,5 +1,5 @@
 // All lengths are metres, masses kg, forces N. No animation drives body poses.
-export const MODEL_ID = 'homunculus-06-mj401-body1';
+export const MODEL_ID = 'homunculus-07-recovery-arena1';
 export const joints = [];
 function hinge(name, axis, range, kp=65) {
   joints.push({name,kp});
@@ -47,7 +47,7 @@ function leg(side) {
     </body>
   </body>`;
 }
-export const XML = `<mujoco model="HOMUNCULUS 06">
+export const XML = `<mujoco model="HOMUNCULUS 07">
   <compiler angle="degree"/>
   <option timestep=".005" integrator="implicitfast" gravity="0 0 -9.81" iterations="40"/>
   <default>
@@ -57,6 +57,11 @@ export const XML = `<mujoco model="HOMUNCULUS 06">
   </default>
   <worldbody>
     <geom name="floor" type="plane" size="6 6 .1" rgba=".12 .18 .22 1"/>
+    <geom name="wall_xp" type="box" pos="2.6 0 1.5" size=".12 2.72 1.5" rgba=".3 .55 .6 .13"/>
+    <geom name="wall_xn" type="box" pos="-2.6 0 1.5" size=".12 2.72 1.5" rgba=".3 .55 .6 .13"/>
+    <geom name="wall_yp" type="box" pos="0 2.6 1.5" size="2.6 .12 1.5" rgba=".3 .55 .6 .13"/>
+    <geom name="wall_yn" type="box" pos="0 -2.6 1.5" size="2.6 .12 1.5" rgba=".3 .55 .6 .13"/>
+    <geom name="ceiling" type="box" pos="0 0 3.12" size="2.72 2.72 .12" rgba=".3 .55 .6 .025"/>
     <body name="pelvis" pos="0 0 1.02"><freejoint name="root"/>
       <geom type="box" size=".105 .15 .085" mass="5"/>
       <body name="torso" pos="0 0 .1">
@@ -73,9 +78,9 @@ export const XML = `<mujoco model="HOMUNCULUS 06">
       </body>
       ${leg('L')}${leg('R')}
     </body>
-    <body name="ball" pos=".53 .23 .12"><freejoint name="ball_free"/><geom name="ball_geom" type="sphere" size=".09" mass=".25" rgba=".93 .55 .3 1"/></body>
-    <body name="block" pos=".55 -.24 .11"><freejoint name="block_free"/><geom name="block_geom" type="box" size=".075 .075 .075" mass=".3" rgba=".61 .56 .87 1"/></body>
-    <body name="small_block" pos=".22 .38 .08"><freejoint name="small_free"/><geom name="small_geom" type="box" size=".035 .035 .035" mass=".06" rgba=".87 .74 .36 1"/></body>
+    <body name="ball" pos=".53 .23 .12"><joint name="ball_free" type="free" damping=".06"/><geom name="ball_geom" type="sphere" size=".09" mass=".25" rgba=".93 .55 .3 1"/></body>
+    <body name="block" pos=".55 -.24 .11"><joint name="block_free" type="free" damping=".06"/><geom name="block_geom" type="box" size=".075 .075 .075" mass=".3" rgba=".61 .56 .87 1"/></body>
+    <body name="small_block" pos=".22 .38 .08"><joint name="small_free" type="free" damping=".02"/><geom name="small_geom" type="box" size=".035 .035 .035" mass=".06" rgba=".87 .74 .36 1"/></body>
   </worldbody>
   <actuator>${joints.map(j=>`<position name="motor_${j.name}" joint="${j.name}" kp="${j.kp}" ctrlrange="-2.5 2.5" forcerange="-${j.kp} ${j.kp}"/>`).join('')}</actuator>
 </mujoco>`;

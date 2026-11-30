@@ -1,4 +1,4 @@
-export const DB_NAME='HOMUNCULUS.v6.mujoco';
+export const DB_NAME='HOMUNCULUS.v7.recovery';
 export function openStore(){return new Promise((resolve,reject)=>{
   const r=indexedDB.open(DB_NAME,1);
   r.onupgradeneeded=()=>r.result.createObjectStore('states');

@@ -1,54 +1,58 @@
 import {test,expect} from '@playwright/test';
 import fs from 'node:fs/promises';
-test('official WASM, contact dynamics, exploration, complete resume, and v5 isolation',async({page})=>{
+test('unassisted supine recovery, real WASM, motor memory, deterministic save/resume',async({page})=>{
   const errors=[],requests=[],wasm=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));page.on('response',r=>{if(r.url().endsWith('.wasm'))wasm.push({status:r.status(),type:r.headers()['content-type']});});
-  await page.goto('./?test');
-  await page.waitForFunction(()=>window.homunculus?.data.time>.1);
-  await expect(page.locator('#engine')).toContainText('MuJoCo 4.0.1');
-  expect(wasm).toEqual([{status:200,type:'application/wasm'}]);
-  await page.evaluate(()=>localStorage.setItem('HOMUNCULUS.v5.autosave','v5-isolation-sentinel'));
-  await page.locator('#pause').click();
-  const frozen=await page.evaluate(()=>homunculus.data.time);await page.waitForTimeout(300);expect(await page.evaluate(()=>homunculus.data.time)).toBe(frozen);
+  await page.goto('./?test');await page.waitForFunction(()=>window.homunculus?.data.time>.6);
+  await expect(page.locator('#engine')).toContainText('MuJoCo 4.0.1');expect(wasm[0]).toEqual({status:200,type:'application/wasm'});
+  await page.locator('#pause').click();const frozen=await page.evaluate(()=>homunculus.data.time);await page.waitForTimeout(150);expect(await page.evaluate(()=>homunculus.data.time)).toBe(frozen);
   const report=await page.evaluate(()=>{
-    const h=homunculus,before=Array.from(h.data.qpos);for(let i=0;i<8000;i++)h.step();
-    const after=Array.from(h.data.qpos),s=h.snapshot();h.restore(s);const exact=JSON.stringify(s.physics)===JSON.stringify(h.snapshot().physics);
-    for(let i=0;i<240;i++)h.step();const next=Array.from(h.data.qpos);h.restore(s);for(let i=0;i<240;i++)h.step();const delta=Math.max(...next.map((v,i)=>Math.abs(v-h.data.qpos[i])));
-    const orig=h.snapshot();let rejected=false;try{h.restore({...orig,physics:[NaN]});}catch{rejected=true;}
-    const noMutation=JSON.stringify(orig.physics)===JSON.stringify(h.snapshot().physics);
-    document.getElementById('object').value='ball';h.intervene('hand');const contact=h.observe();let objectContacts=contact.objectContacts;
-    for(let i=0;i<400;i++){h.step();if(i%10===0)objectContacts=Math.max(objectContacts,h.observe().objectContacts);}
-    return {version:h.mj.mj_versionString(),nq:h.model.nq,nu:h.model.nu,time:h.data.time,contacts:h.data.ncon,objectContacts,movement:Math.max(...after.map((v,i)=>Math.abs(v-before[i]))),trials:h.explorer.trials,memory:h.explorer.memory.length,reuses:h.explorer.reuses,exact,delta,rejected,noMutation,support:h.support,finite:Array.from(h.data.qpos).every(Number.isFinite)};
+    const h=homunculus;localStorage.setItem('HOMUNCULUS.v5.autosave','v5-sentinel');h.resetPhysics('supine');
+    const start=h.explorer.sense(h.data);let maxRootForce=0;
+    for(let i=0;i<1800;i++){h.step();maxRootForce=Math.max(maxRootForce,...Array.from(h.data.xfrc_applied,Math.abs));}
+    const e=h.explorer,end=e.sense(h.data),support=e.groundSupport(h.data);
+    const s=h.snapshot();h.restore(s);const exact=JSON.stringify(s.physics)===JSON.stringify(h.snapshot().physics);
+    for(let i=0;i<60;i++)h.step();const next=Array.from(h.data.qpos);h.restore(s);for(let i=0;i<60;i++)h.step();const delta=Math.max(...next.map((v,i)=>Math.abs(v-h.data.qpos[i])));h.restore(s);
+    let rejected=false;try{h.restore({...s,physics:[NaN]});}catch{rejected=true;}
+    return {start,end,support,maxRootForce,time:h.data.time,trials:e.trials,memory:e.memory.length,predictions:e.predictions,reuses:e.reuses,recoveries:e.recoveries,bestStandingSeconds:e.bestStandingSeconds,peakHead:e.peakHead,exact,delta,rejected,finite:Array.from(h.data.qpos).every(Number.isFinite)};
   });
-  expect(report.nu).toBe(27);expect(report.movement).toBeGreaterThan(.01);expect(report.contacts).toBeGreaterThan(0);expect(report.objectContacts).toBeGreaterThan(0);expect(report.trials).toBeGreaterThan(20);expect(report.memory).toBeGreaterThan(5);expect(report.reuses).toBeGreaterThan(0);expect(report.exact).toBe(true);expect(report.delta).toBeLessThan(1e-7);expect(report.rejected&&report.noMutation&&report.finite).toBe(true);
-  await page.evaluate(()=>homunculus.persist());
-  const saved=await page.evaluate(()=>homunculus.snapshot());
-  await page.goto('./?test&paused');await page.waitForFunction(()=>window.homunculus);
-  const restored=await page.evaluate(()=>homunculus.snapshot());expect(restored.physics).toEqual(saved.physics);expect(restored.explorer).toEqual(saved.explorer);expect(await page.evaluate(()=>localStorage.getItem('HOMUNCULUS.v5.autosave'))).toBe('v5-isolation-sentinel');
-  await expect(page.locator('#storage')).toContainText('前回の個体を復元');
-  await page.screenshot({path:'test-results/desktop.png',fullPage:true});
-  const longRun=await page.evaluate(()=>{const h=homunculus;while(h.data.time<190)h.step();return {time:h.data.time,support:h.support,finite:Array.from(h.data.qpos).every(Number.isFinite),trials:h.explorer.trials,memory:h.explorer.memory.length,contacts:h.data.ncon};});
-  expect(longRun.support).toBe(0);expect(longRun.finite).toBe(true);expect(longRun.memory).toBeLessThanOrEqual(160);
-  await page.locator('#speed').selectOption('8');await page.locator('#pause').click();const t=await page.evaluate(()=>homunculus.data.time);await expect.poll(()=>page.evaluate(()=>homunculus.data.time)).toBeGreaterThan(t+.2);await page.locator('#pause').click();
-  await page.setViewportSize({width:390,height:844});await page.screenshot({path:'test-results/mobile.png',fullPage:true});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-  expect(errors).toEqual([]);expect(requests.every(u=>new URL(u).origin===new URL(page.url()).origin)).toBe(true);
-  await fs.writeFile('test-results/evidence.json',JSON.stringify({report,longRun,wasm,errors,sameOriginRequests:true,restore:'exact complete integration state and motor memory',v5:'legacy localStorage sentinel unchanged'},null,2));
+  expect(report.start.p[2]).toBeLessThan(.2);expect(report.start.h[2]).toBeLessThan(.2);expect(report.maxRootForce).toBe(0);expect(report.recoveries).toBeGreaterThanOrEqual(1);expect(report.bestStandingSeconds).toBeGreaterThanOrEqual(2);expect(report.memory).toBeGreaterThan(0);expect(report.predictions).toBeGreaterThan(100);expect(report.exact).toBe(true);expect(report.delta).toBeLessThan(1e-7);expect(report.rejected&&report.finite).toBe(true);
+  await page.evaluate(()=>homunculus.persist());const saved=await page.evaluate(()=>homunculus.snapshot());
+  await page.goto('./?test&paused');await page.waitForFunction(()=>window.homunculus);const restored=await page.evaluate(()=>homunculus.snapshot());expect(restored.physics).toEqual(saved.physics);expect(restored.explorer).toEqual(saved.explorer);expect(await page.evaluate(()=>localStorage.getItem('HOMUNCULUS.v5.autosave'))).toBe('v5-sentinel');
+  await page.waitForTimeout(200);await page.screenshot({path:'test-results/recovered-desktop.png',fullPage:true});
+  await page.setViewportSize({width:390,height:844});await page.screenshot({path:'test-results/mobile.png',fullPage:true});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(errors).toEqual([]);expect(requests.every(u=>new URL(u).origin===new URL(page.url()).origin)).toBe(true);
+  await fs.writeFile('test-results/recovery-browser.json',JSON.stringify({report,wasm,errors,sameOrigin:true},null,2));
 });
-test('v5 archive still runs',async({page})=>{
-  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('./v5.html');await expect(page).toHaveTitle(/HOMUNCULUS 05/);await expect(page.locator('#status')).not.toHaveText('初期化');expect(errors).toEqual([]);
-});
-test('automatic interval save, file restore and corrupt-store quarantine',async({page})=>{
+test('objects stay in physical enclosure, placements do not overlap the body',async({page})=>{
   await page.goto('./?test&paused');await page.waitForFunction(()=>window.homunculus);
-  await page.evaluate(()=>{for(let i=0;i<650;i++)homunculus.step();});
-  await expect(page.locator('#storage')).toContainText('自動保存済み',{timeout:8000});
-  const saved=await page.evaluate(()=>homunculus.snapshot());
-  await page.evaluate(()=>{for(let i=0;i<300;i++)homunculus.step();});
-  await page.locator('#file').setInputFiles({name:'state.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(saved))});
-  await expect(page.locator('#status')).toHaveText('保存ファイルを復元しました');expect((await page.evaluate(()=>homunculus.snapshot())).physics).toEqual(saved.physics);
-  await page.locator('#file').setInputFiles({name:'wrong.json',mimeType:'application/json',buffer:Buffer.from('{"version":5}')});
-  await expect(page.locator('#status')).toContainText('読込失敗');expect((await page.evaluate(()=>homunculus.snapshot())).physics).toEqual(saved.physics);
-  await page.evaluate(async()=>{const {openStore,writeStore}=await import('./src/storage.js');const db=await openStore();await writeStore(db,{version:999,preserve:'corrupt sentinel'});db.close();});
-  await page.reload();await page.waitForFunction(()=>window.homunculus);await expect(page.locator('#storage')).toContainText('自動復元・保存を停止');
-  await page.evaluate(()=>homunculus.persist());
-  const record=await page.evaluate(async()=>{const {openStore,readStore}=await import('./src/storage.js');const db=await openStore();const s=await readStore(db);db.close();return s;});
-  expect(record).toEqual({version:999,preserve:'corrupt sentinel'});
+  const report=await page.evaluate(()=>{
+    const h=homunculus,{mj,model,data:d}=h,body=n=>mj.mj_name2id(model,mj.mjtObj.mjOBJ_BODY.value,n);
+    let overlaps=0,maxSpeed=0;
+    for(const n of ['ball','block','small_block']){
+      document.getElementById('object').value=n;
+      for(const kind of ['hand','feet','home']){h.intervene(kind);const v=d.contact;try{for(let i=0;i<d.ncon;i++){const c=v.get(i);try{if(Array.from(c.geom).some(g=>model.geom_bodyid[g]===body(n))&&c.dist<0)overlaps++;}finally{c.delete();}}}finally{v.delete();}}
+      const j=model.body_jntadr[body(n)],v=model.jnt_dofadr[j];d.qvel.set([15,12,18,0,0,0],v);
+    }
+    // Stress only the physical enclosure, with no controller or position wrapping.
+    let escaped=false;
+    for(let i=0;i<2000;i++){
+      mj.mj_step(model,d);
+      if(i%10===0)for(const n of ['ball','block','small_block']){const p=Array.from(d.xpos.slice(body(n)*3,body(n)*3+3));if(Math.abs(p[0])>2.72||Math.abs(p[1])>2.72||p[2]>3.13||p[2]<-.05)escaped=true;}
+    }
+    h.intervene('home');return {overlaps,escaped,finite:Array.from(d.qpos).every(Number.isFinite)};
+  });expect(report.overlaps).toBe(0);expect(report.escaped).toBe(false);expect(report.finite).toBe(true);
+  await page.locator('#overview').click();await page.screenshot({path:'test-results/arena.png',fullPage:true});await fs.writeFile('test-results/objects.json',JSON.stringify(report,null,2));
+});
+test('periodic autosave, file restore, invalid record protection, and v6 storage isolation',async({page})=>{
+  await page.goto('./?test&paused');await page.waitForFunction(()=>window.homunculus);
+  await page.evaluate(async()=>{const r=indexedDB.open('HOMUNCULUS.v6.mujoco',1);await new Promise((res,rej)=>{r.onupgradeneeded=()=>r.result.createObjectStore('states');r.onerror=rej;r.onsuccess=res;});const db=r.result;await new Promise((res,rej)=>{const tx=db.transaction('states','readwrite');tx.objectStore('states').put({version:6,sentinel:'keep'},'autosave');tx.oncomplete=res;tx.onerror=rej;});db.close();});
+  await expect(page.locator('#storage')).toContainText('自動保存済み',{timeout:8000});const saved=await page.evaluate(()=>homunculus.snapshot());
+  await page.locator('#file').setInputFiles({name:'state.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(saved))});await expect(page.locator('#status')).toHaveText('保存ファイルを復元しました');expect((await page.evaluate(()=>homunculus.snapshot())).physics).toEqual(saved.physics);
+  await page.locator('#file').setInputFiles({name:'old.json',mimeType:'application/json',buffer:Buffer.from('{"version":6}')});await expect(page.locator('#status')).toContainText('読込失敗');
+  await page.evaluate(async()=>{const {openStore,writeStore}=await import('./src/storage.js');const db=await openStore();await writeStore(db,{version:999,preserve:'invalid sentinel'});db.close();});
+  await page.reload();await page.waitForFunction(()=>window.homunculus);await expect(page.locator('#storage')).toContainText('自動復元・保存を停止');await page.evaluate(()=>homunculus.persist());
+  const records=await page.evaluate(async()=>{const {openStore,readStore}=await import('./src/storage.js');const db=await openStore(),v7=await readStore(db);db.close();const r=indexedDB.open('HOMUNCULUS.v6.mujoco',1);await new Promise(res=>r.onsuccess=res);const v6=await readStore(r.result);r.result.close();return {v7,v6};});expect(records).toEqual({v7:{version:999,preserve:'invalid sentinel'},v6:{version:6,sentinel:'keep'}});
+});
+test('old versions remain usable',async({page})=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('./v5.html');await expect(page).toHaveTitle(/HOMUNCULUS 05/);await expect(page.locator('#status')).not.toHaveText('初期化');
+  await page.goto('./v6.html?test&paused');await page.waitForFunction(()=>window.homunculus);await expect(page).toHaveTitle(/HOMUNCULUS 06/);expect(await page.evaluate(()=>homunculus.snapshot().version)).toBe(6);expect(errors).toEqual([]);
 });

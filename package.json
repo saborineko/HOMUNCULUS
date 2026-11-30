@@ -1,6 +1,6 @@
 {
   "name": "homunculus",
-  "version": "6.0.0",
+  "version": "7.0.0",
   "description": "ブラウザで動く HOMUNCULUS シミュレーターの公開用リポジトリです。",
   "scripts": {
     "test": "playwright test",
