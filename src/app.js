@@ -1,11 +1,11 @@
 import loadMujoco from '../vendor/mujoco/mujoco.js';
 import * as THREE from 'three';
 import {OrbitControls} from '../vendor/three/OrbitControls.js';
-import {XML,MODEL_ID,joints} from './model.js?v=9';
+import {XML,MODEL_ID,joints} from './model.js?v=10';
 import {clamp} from './controller.js';
-import {Development,ACTIVITIES} from './development.js?v=9';
-import {validateState} from './state-validation.js?v=9';
-import {openStore,readStore,writeStore,readV7,readV8} from './storage.js?v=9';
+import {Development,ACTIVITIES} from './development.js?v=10';
+import {validateState} from './state-validation.js?v=10';
+import {openStore,readStore,writeStore,readV7,readV8,readV9} from './storage.js?v=10';
 
 const $=id=>document.getElementById(id);
 let mj,model,data,buffer,stateSpec,db,renderer,scene,camera,orbit,targetRing,meshes=[],explorer,bodyIds={},jointIds=[],rest=[],limits=[],qadr=[],vadr=[];
@@ -54,9 +54,9 @@ function resetPhysics(pose='supine',retain=false){
   explorer=new Development(mj,model,joints);
   if(previous){
     explorer.memory=previous.memory;explorer.trials=previous.trials;explorer.reuses=previous.reuses;explorer.recoveries=previous.recoveries;explorer.bestStandingSeconds=previous.bestStandingSeconds;explorer.rng.s=previous.rng;
-    if(previous.development===1){for(const k of ['archive','interests','policy','world'])explorer[k].restore(previous[k]);explorer.replay=previous.replay;explorer.counts=previous.counts;explorer.lifetimeSeconds=previous.lifetimeSeconds;explorer.composites=previous.composites;explorer.events=previous.events;explorer.sensors.metrics=previous.sensors.metrics;}
+    if(previous.development===1){for(const k of ['archive','interests','policy','world'])explorer[k].restore(previous[k]);explorer.replay=previous.replay;explorer.counts=previous.counts;explorer.lifetimeSeconds=previous.lifetimeSeconds;explorer.composites=previous.composites;explorer.events=previous.events;explorer.sensors.metrics=previous.sensors.metrics;if(previous.bodyDevelopment)explorer.body.data=structuredClone(previous.bodyDevelopment.data);}
   }
-  controlTick=0;steps=100;acc=0;obs=observe();output=Array.from(data.ctrl);explorer.begin(data);
+  if(previous){explorer.sensors.intervene(data.time);explorer.body.intervene(data.time);}controlTick=0;steps=100;acc=0;obs=observe();output=Array.from(data.ctrl);explorer.begin(data);
 }
 function step(){
   if(!explorer.plan){if(!explorer.pending)explorer.begin(data);while(!explorer.searchOne()){};output=explorer.control(explorer.plan,0);data.ctrl.set(output);}
@@ -70,15 +70,16 @@ function step(){
 }
 function snapshot(){
   mj.mj_getState(model,data,buffer,stateSpec);
-  return {version:9,model:MODEL_ID,engine:mj.mj_versionString(),savedAt:Date.now(),physics:Array.from(buffer.GetView()),explorer:explorer.state(),controlTick,steps};
+  return {version:10,model:MODEL_ID,engine:mj.mj_versionString(),savedAt:Date.now(),physics:Array.from(buffer.GetView()),explorer:explorer.state(),controlTick,steps};
 }
 function validate(s){
   validateState(s,{modelId:MODEL_ID,engine:mj.mj_versionString(),physicsSize:buffer.GetView().length,joints:joints.length});
 }
 function upgradeLegacy(s){
+  if(s?.version===9)return {...s,version:10,explorer:{...s.explorer,plan:null,previous:null,elapsed:0,applied:[],segmentFeature:null,segmentObjects:null,pendingComposition:null,archive:{...s.explorer.archive,entries:s.explorer.archive.entries.map(e=>({...e,reproductions:0}))}}};
   if(![7,8].includes(s?.version))return s;
   const task=({recover:'recover',approach:'wander',touch:'foot',complete:'balance'})[s.explorer?.task]||'recover';
-  return {...s,version:9,explorer:{...s.explorer,task,plan:null,previous:null,elapsed:0}};
+  return {...s,version:10,explorer:{...s.explorer,task,plan:null,previous:null,elapsed:0}};
 }
 function restore(s){
   s=upgradeLegacy(s);
@@ -140,6 +141,7 @@ function ui(){
   $('goalhistory').textContent=explorer.events.slice(-2).map(e=>`${e.time.toFixed(1)}s ${ACTIVITIES[e.to]}：${e.reason}`).join(' / ');
   $('energy').style.width=explorer.interests.energy*100+'%';$('fatigue').style.width=explorer.interests.fatigue*100+'%';
   const m=explorer.sensors.metrics;$('effects').textContent=`手の接触 ${m.handContactSeconds.toFixed(2)} s / 足 ${m.footContactSeconds.toFixed(2)} s · 挟み ${m.maxGripSeconds.toFixed(2)} s / 浮かせて保持 ${m.maxHoldSeconds.toFixed(2)} s · 足の置き換え ${m.footPlacements} / 左右交替 ${m.alternations}`;
+  const b=explorer.body.data;$('bodyeffects').textContent=`腕支持 ${b.armSupportSeconds.toFixed(1)} s / 四肢支持 ${b.quadrupedSeconds.toFixed(1)} s（最長 ${b.maxQuadruped.toFixed(1)} s） / 支持交替を伴う床上移動 ${b.crawlDistance.toFixed(2)} m / 片脚支持 ${b.singleSupportSeconds.toFixed(1)} s / 転倒 ${b.falls} 回`;$('bodystrategy').textContent=`試し方: ${['身体を持ち上げる','腕・脚の支持を探る','支持しながら床上で動く','向きを変えて頭を床から離す'][explorer.strategy%4]} · 予測幅 ${explorer.duration.toFixed(1)} s / 候補 ${explorer.population} · 名前は能力の達成を表しません` ;
   $('neural').textContent=`神経出力で実行 ${explorer.counts.neuralSegments} 区間 · 出力誤差 ${explorer.policyError.toFixed(4)} · 次状態の予測誤差 ${explorer.predictionError.toFixed(4)} · 生涯 ${explorer.lifetimeSeconds.toFixed(1)} s`;
   chart('motors',output.map((v,i)=>v-rest[i]),'#8fcebd',-1,1);chart('history',explorer.records.map(r=>r.reward),'#dcb277',0,6);
 }
@@ -166,15 +168,15 @@ function intervene(kind){
 }
 async function boot(){
   mj=await loadMujoco({locateFile:path=>new URL('../vendor/mujoco/'+path,import.meta.url).href});setupModel();createScene();
-  try{db=await openStore();const saved=await readStore(db),legacy=saved?null:(await readV8()||await readV7()),s=saved||legacy;if(s){restore(s);$('storage').textContent=`${legacy?`v${legacy.version} の個体を引き継ぎ（元の保存は保持）`:'前回の個体を復元'} · ${data.time.toFixed(1)} 秒`;}else $('storage').textContent='新しい v9 個体 · 旧版の保存は保持';}
+  try{db=await openStore();const saved=await readStore(db),legacy=saved?null:(await readV9()||await readV8()||await readV7()),s=saved||legacy;if(s){restore(s);$('storage').textContent=`${legacy?`v${legacy.version} の個体を引き継ぎ（元の保存は保持）`:'前回の個体を復元'} · ${data.time.toFixed(1)} 秒`;}else $('storage').textContent='新しい v10 個体 · 旧版の保存は保持';}
   catch(e){saveBlocked=true;$('storage').textContent='自動復元・保存を停止: '+e.message+'。書き出し可。保存を再開するには新規個体を選択。';}
   $('engine').textContent=`MuJoCo ${mj.mj_versionString()} · WASM / Three.js`;$('status').textContent=paused?'一時停止中':'実際の物理演算を実行中 · API利用・外部通信なし';
   document.querySelectorAll('button').forEach(b=>b.disabled=false);$('pause').textContent=paused?'再開':'一時停止';
   $('pause').onclick=()=>{paused=!paused;acc=0;$('pause').textContent=paused?'再開':'一時停止';$('status').textContent=paused?'一時停止中':'物理演算を実行中';if(paused)void persist();};
   $('save').onclick=()=>void persist();
-  $('reset').onclick=async()=>{if(!confirm('v9 の現在の個体を新規個体に置き換えます。先に書き出すと残せます。旧版の保存は保持します。'))return;resetPhysics();saveBlocked=false;await persist();};
+  $('reset').onclick=async()=>{if(!confirm('v10 の現在の個体を新規個体に置き換えます。先に書き出すと残せます。旧版の保存は保持します。'))return;resetPhysics();saveBlocked=false;await persist();};
   $('retry').onclick=()=>{resetPhysics($('pose').value,true);$('status').textContent='手動で寝姿勢へ戻しました。運動記憶は保持。';void persist();};
-  $('export').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(snapshot())],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='homunculus09-state.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+  $('export').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(snapshot())],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='homunculus10-state.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
   $('import').onclick=()=>$('file').click();
   $('file').onchange=async()=>{try{const f=$('file').files[0];if(!f)return;if(f.size>8e6)throw Error('ファイルが大きすぎます');const s=upgradeLegacy(JSON.parse(await f.text()));validate(s);restore(s);saveBlocked=false;await persist();$('status').textContent='保存ファイルを復元しました';}catch(e){$('status').textContent='読込失敗: '+e.message;}$('file').value='';};
   $('tohand').onclick=()=>intervene('hand');$('tofeet').onclick=()=>intervene('feet');$('impulse').onclick=()=>intervene('impulse');$('objecthome').onclick=()=>intervene('home');

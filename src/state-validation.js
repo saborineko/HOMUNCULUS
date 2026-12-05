@@ -1,9 +1,9 @@
-import {ACTIVITIES} from './learning.js?v=9';
+import {ACTIVITIES} from './learning.js?v=10';
 // Validate fully before applying a file to the live physical or learning state.
 export function validateState(s,{modelId,engine,physicsSize,joints,featureSize=100,contextSize=37}){
   const arr=(v,n,bound=100)=>Array.isArray(v)&&v.length===n&&v.every(x=>Number.isFinite(x)&&Math.abs(x)<=bound);
   const num=v=>Number.isFinite(v),count=v=>Number.isInteger(v)&&v>=0;
-  if(s?.version!==9||s.model!==modelId||s.engine!==engine||!arr(s.physics,physicsSize,1e8)||!count(s.controlTick)||s.controlTick>9||!count(s.steps))throw Error('物理状態の保存が不正です');
+  if(s?.version!==10||s.model!==modelId||s.engine!==engine||!arr(s.physics,physicsSize,1e8)||!count(s.controlTick)||s.controlTick>9||!count(s.steps))throw Error('物理状態の保存が不正です');
   const e=s.explorer,n=joints,controls=v=>arr(v,n,3),samples=v=>Array.isArray(v)&&[6,12].includes(v.length)&&v.every(controls);
   if(!e||!Object.hasOwn(ACTIVITIES,e.task)||!Array.isArray(e.memory)||e.memory.length>128||!Array.isArray(e.records)||e.records.length>180||!count(e.rng)||e.rng>4294967295||!num(e.elapsed)||e.elapsed<0||e.elapsed>.301)throw Error('運動探索の保存が不正です');
   const plan=p=>p===null||p&&controls(p.start)&&Array.isArray(p.knots)&&p.knots.length===3&&p.knots.every(controls)&&(p.samples===undefined||samples(p.samples));
@@ -13,6 +13,11 @@ export function validateState(s,{modelId,engine,physicsSize,joints,featureSize=1
     if(e.development!==undefined)throw Error('未対応の発達モデル');return;
   }
   const f=v=>v===null||arr(v,featureSize),activity=v=>Object.hasOwn(ACTIVITIES,v);
+  if(e.bodyDevelopment){
+    const b=e.bodyDevelopment,m=b.data,keys=['roll','arms','quadruped','crawl','stand','single','walk','reach','grip','hold'];
+    if(!m||!['seconds','armSupportSeconds','quadrupedSeconds','crawlDistance','groundTravel','standingSeconds','singleSupportSeconds','weightTransfers','falls','rolls','crawlCycles','walkDistance','excludedSeconds','maxStanding','maxQuadruped','maxArmSupport','maxSingleSupport','slipDistance'].every(k=>num(m[k])&&m[k]>=0)||!m.episodes||!keys.every(k=>count(m.episodes[k]?.count)&&Array.isArray(m.episodes[k].contexts)&&m.episodes[k].contexts.length<=16&&m.episodes[k].contexts.every(v=>typeof v==='string'&&v.length<100)&&num(m.episodes[k].last))||!Array.isArray(m.history)||m.history.length>100||!b.timers||!['arms','quadruped','stand','single','roll','crawl','reach','grip','hold'].every(k=>num(b.timers[k])&&b.timers[k]>=0)||!num(b.excludedUntil)||typeof e.foundation!=='boolean'||!count(e.strategy)||!num(e.strategySince)||!Array.isArray(e.strategyEvents)||e.strategyEvents.length>80||!e.strategyEvents.every(v=>num(v.time)&&count(v.strategy)&&typeof v.reason==='string')||!Array.isArray(e.segmentTransitions)||e.segmentTransitions.length>6||!e.segmentTransitions.every(v=>arr(v.x,featureSize+Object.keys(ACTIVITIES).length+3)&&arr(v.y,n)&&arr(v.world,featureSize+n)&&arr(v.delta,featureSize))||typeof e.segmentExcluded!=='boolean')throw Error('身体発達の計測が不正です');
+    if(b.last!==null&&(!arr(b.last.p,3)||!Array.isArray(b.last.parts)||!b.last.limbs||!['Lpalm','Rpalm','Lfoot','Rfoot'].every(k=>arr(b.last.limbs[k],3))))throw Error('支持履歴が不正です');
+  }
   if(!f(e.currentFeature)||!f(e.segmentFeature)||!Array.isArray(e.applied)||e.applied.length>6||!e.applied.every(controls)||!arr(e.targetPoint,2,3)||!count(e.targetObject)||e.targetObject>2||!count(e.replayRng)||!['activitySince','nextDecision','stagnation','predictionError','policyError','novelty','lifetimeSeconds'].every(k=>num(e[k])))throw Error('発達状態が不正です');
   if(!e.options||!['archive','neural','autonomy','composition','fast','learning'].every(k=>typeof e.options[k]==='boolean')||!e.counts||!['teacherSegments','skillSegments','neuralSegments','neuralSteps','compositionProposals','transferProposals','directFailures','decisions'].every(k=>count(e.counts[k])))throw Error('学習設定が不正です');
   const network=(m,input,output)=>m&&m.input===input&&m.hidden===32&&m.output===output&&arr(m.w1,32*(input+1),10)&&arr(m.w2,output*33,10)&&count(m.samples)&&num(m.loss);

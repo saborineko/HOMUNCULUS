@@ -59,6 +59,7 @@ test('old versions remain usable',async({page})=>{
   await page.goto('./v6.html?test&paused');await page.waitForFunction(()=>window.homunculus);await expect(page).toHaveTitle(/HOMUNCULUS 06/);expect(await page.evaluate(()=>homunculus.snapshot().version)).toBe(6);expect(errors).toEqual([]);
   await page.goto('./v7.html?test&paused');await page.waitForFunction(()=>window.homunculus);await expect(page).toHaveTitle(/HOMUNCULUS 07/);expect(await page.evaluate(()=>homunculus.snapshot().version)).toBe(7);expect(errors).toEqual([]);
   await page.goto('./v8.html?test&paused');await page.waitForFunction(()=>window.homunculus);await expect(page).toHaveTitle(/HOMUNCULUS 08/);expect(await page.evaluate(()=>homunculus.snapshot().version)).toBe(8);expect(errors).toEqual([]);
+  await page.goto('./v9.html?test&paused');await page.waitForFunction(()=>window.homunculus);await expect(page).toHaveTitle(/HOMUNCULUS 09/);expect(await page.evaluate(()=>homunculus.snapshot().version)).toBe(9);expect(errors).toEqual([]);
 });
 test('v7 individual and motor memories migrate without modifying the original save',async({page})=>{
   await page.goto('./v7.html?test&paused');await page.waitForFunction(()=>window.homunculus);
@@ -66,7 +67,7 @@ test('v7 individual and motor memories migrate without modifying the original sa
   const original=await page.evaluate(async()=>{const {readV7}=await import('./src/storage.js?v=8');return readV7();});
   expect(legacy.explorer.memory.length).toBeGreaterThan(0);
   await page.goto('./?test&paused');await page.waitForFunction(()=>window.homunculus);await expect(page.locator('#storage')).toContainText('v7 の個体を引き継ぎ');
-  const migrated=await page.evaluate(()=>homunculus.snapshot());expect(migrated.version).toBe(9);expect(migrated.physics).toEqual(legacy.physics);expect(migrated.explorer.memory).toEqual(legacy.explorer.memory);expect(migrated.explorer.trials).toBe(legacy.explorer.trials);expect(migrated.explorer.development).toBe(1);
+  const migrated=await page.evaluate(()=>homunculus.snapshot());expect(migrated.version).toBe(10);expect(migrated.physics).toEqual(legacy.physics);expect(migrated.explorer.memory).toEqual(legacy.explorer.memory);expect(migrated.explorer.trials).toBe(legacy.explorer.trials);expect(migrated.explorer.development).toBe(1);
   const untouched=await page.evaluate(async()=>{const {readV7}=await import('./src/storage.js?v=8');return readV7();});expect(untouched).toEqual(original);
   await page.evaluate(()=>homunculus.persist());await page.reload();await page.waitForFunction(()=>window.homunculus);expect((await page.evaluate(()=>homunculus.snapshot())).physics).toEqual(legacy.physics);await expect(page.locator('#storage')).toContainText('前回の個体を復元');
   const learned=await page.evaluate(()=>homunculus.explorer.policy.samples);await page.getByText('記憶を残して身体だけ再試行',{exact:true}).click();await page.locator('#retry').click();expect(await page.evaluate(()=>homunculus.explorer.policy.samples)).toBe(learned);
@@ -76,4 +77,12 @@ test('v8 migration preserves the original individual and initializes a continuin
   const original=await page.evaluate(async()=>{const {readV8}=await import('./src/storage.js?v=9');return readV8();});
   await page.goto('./?test&paused');await page.waitForFunction(()=>window.homunculus);await expect(page.locator('#storage')).toContainText('v8 の個体を引き継ぎ');const s=await page.evaluate(()=>homunculus.snapshot());expect(s.physics).toEqual(old.physics);expect(s.explorer.memory).toEqual(old.explorer.memory);expect(s.explorer.development).toBe(1);
   const preserved=await page.evaluate(async()=>{const {readV8}=await import('./src/storage.js?v=9');return readV8();});expect(preserved).toEqual(original);
+});
+
+test('v9 migration preserves physics, weights and the original save while revalidating confidence',async({page})=>{
+  await page.goto('./v9.html?test&paused');await page.waitForFunction(()=>window.homunculus);await page.evaluate(async()=>{for(let i=0;i<120;i++)homunculus.step();await homunculus.persist();});const old=await page.evaluate(()=>homunculus.snapshot());
+  const original=await page.evaluate(async()=>{const {readV9}=await import('./src/storage.js');return readV9();});
+  await page.goto('./?test&paused');await page.waitForFunction(()=>window.homunculus);await expect(page.locator('#storage')).toContainText('v9 の個体を引き継ぎ');const s=await page.evaluate(()=>homunculus.snapshot());expect(s.version).toBe(10);expect(s.physics).toEqual(old.physics);expect(s.explorer.policy).toEqual(old.explorer.policy);expect(s.explorer.world).toEqual(old.explorer.world);expect(s.explorer.archive.entries.map(e=>e.samples)).toEqual(old.explorer.archive.entries.map(e=>e.samples));expect(s.explorer.archive.entries.every(e=>e.reproductions===0)).toBe(true);expect(s.explorer.bodyDevelopment.data.episodes.stand.count).toBe(0);
+  const preserved=await page.evaluate(async()=>{const {readV9}=await import('./src/storage.js');return readV9();});expect(preserved).toEqual(original);
+  await page.evaluate(()=>homunculus.persist());await page.reload();await page.waitForFunction(()=>window.homunculus);expect((await page.evaluate(()=>homunculus.snapshot())).explorer).toEqual(s.explorer);
 });
